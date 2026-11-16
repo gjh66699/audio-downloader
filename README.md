@@ -1,5 +1,7 @@
 # 音频下载器
 
+[English](README.en.md) · 简体中文
+
 一个 Windows 桌面小工具：从 B站 / 网易云 / YouTube / 抖音 下载音频，自动分析 **BPM 与调式（Camelot）**，并写入 ID3 标签。面向 DJ 选曲和音乐整理。
 
 —— 不用装 Python、不用配环境，下载安装包双击即用。
