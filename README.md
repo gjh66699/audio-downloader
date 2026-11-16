@@ -15,7 +15,7 @@
 
 ## 下载与安装
 
-到 [Releases](../../releases) 下载 `音频下载器_Setup.exe`，双击安装。
+到 [Releases](../../releases) 下载 `audio-downloader-setup-v1.0.0.exe`，双击安装。
 
 安装后从开始菜单或桌面快捷方式启动。卸载可在「设置 → 应用」中完成。
 
