@@ -1,0 +1,10 @@
+output:
+  format: json
+  onlyConstraints: []
+
+rhythm:
+  method: multifeature
+  minTempo: 40
+  maxTempo: 220
+
+tonal: {}

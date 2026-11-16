@@ -1,0 +1,54 @@
+# ============ 凭证 / 隐私（绝不能进 GitHub）============
+cookies.txt
+cookies*.txt
+_test_cookies.txt
+*.cookie
+.env
+.env.*
+*_token*
+*secret*
+
+# ============ 用户下载内容 ============
+downloads/
+*.mp3
+*.mp4
+*.m4a
+*.flac
+*.wav
+*.webm
+*.part
+*.ytdl
+
+# ============ 运行时生成 ============
+analyze_cache.json
+desktop.log
+*.log
+_nbcache/
+__pycache__/
+*.py[cod]
+*.nbc
+*.nbi
+
+# ============ 打包产物（源码仓库不需要）============
+build_tmp/
+dist_build/
+release/音频下载器/
+*.spec.bak
+
+# ============ 本地工具 / 备份 ============
+_bak/
+_setuptools/
+_tools/upx/
+*.bak.py
+*.bak.html
+*.orig
+desktop_icon_now.png
+icon_preview.png
+slider-shot.png
+
+# ============ 编辑器 / 系统 ============
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,0 +1,2307 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音频下载器</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ffffff'/%3E%3Cg fill='none' stroke='%230a0a0a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 23V9l11-2.5v13'/%3E%3Ccircle cx='10.5' cy='23' r='2.5' fill='%230a0a0a' stroke='none'/%3E%3Ccircle cx='21.5' cy='19.5' r='2.5' fill='%230a0a0a' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  /* ============ xAI Design Tokens ============ */
+  :root {
+    color-scheme: dark;
+    --canvas:        #0a0a0a;
+    --canvas-soft:   #1a1c20;
+    --canvas-card:   #191919;
+    --canvas-mid:    #363a3f;
+    --hairline:      #212327;
+    --ink:           #ffffff;
+    --body:          #dadbdf;
+    --mute:          #7d8187;
+    --on-primary:    #0a0a0a;
+    --sunset:        #ff7a17;
+    --sunset-soft:   #ffc285;
+    --dusk:          #7c3aed;
+    --twilight:      #c4b5fd;
+    --breeze:        #a0c3ec;
+    --pill-border:   rgba(255, 255, 255, 0.25);
+    --pill-border-h: rgba(255, 255, 255, 0.45);
+    --radius:        8px;
+    --track-line:    rgba(255, 255, 255, 0.10);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; background: var(--canvas); }
+
+  body {
+    font-family: Inter, "Segoe UI Variable Display", "Segoe UI", -apple-system,
+                 BlinkMacSystemFont, system-ui, "PingFang SC", "Microsoft YaHei",
+                 "Helvetica Neue", sans-serif;
+    background: var(--canvas);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 24px;
+    min-height: 100vh;
+    padding: 0 0 64px;
+  }
+
+  .mono {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", "Cascadia Mono",
+                 Consolas, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ============ 导航 ============ */
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--canvas);
+    border-bottom: 1px solid var(--hairline);
+    padding: 12px 24px;
+  }
+  .nav-inner {
+    max-width: 760px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .mark {
+    width: 26px; height: 26px;
+    border-radius: 7px;
+    /* 与桌面快捷方式/exe 图标同一套视觉：深色立体砖 + 白音符 */
+    background: linear-gradient(145deg, #3d424a 0%, #171a1e 46%, #06060a 100%);
+    color: #ffffff;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, .22),
+      inset 0 -1px 2px rgba(0, 0, 0, .85),
+      0 1px 3px rgba(0, 0, 0, .55);
+  }
+  .mark svg { width: 14px; height: 14px; stroke-width: 2; }
+  .brand-name {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .nav-right {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--mute);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .nav-right .dot {
+    width: 4px; height: 4px;
+    border-radius: 999px;
+    background: var(--sunset);
+    flex-shrink: 0;
+  }
+
+  /* ============ 容器 ============ */
+  .shell {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ============ Hero ============ */
+  .hero { padding: 56px 0 40px; }
+  .eyebrow {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin-bottom: 20px;
+  }
+  h1 {
+    font-size: 48px;
+    line-height: 52px;
+    font-weight: 400;
+    letter-spacing: -1.2px;
+    color: var(--ink);
+    max-width: 22ch;
+  }
+  .lead {
+    font-size: 18px;
+    line-height: 28px;
+    color: var(--body);
+    margin-top: 20px;
+    max-width: 56ch;
+  }
+
+  /* ============ 网格：单列上下堆叠 ============ */
+  .grid {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding-bottom: 48px;
+  }
+
+  /* ============ 卡片 ============ */
+  .card {
+    background: var(--canvas-card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 24px;
+    min-width: 0;
+  }
+  .card-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .card-eyebrow {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .card-hint {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    color: var(--mute);
+    text-align: right;
+  }
+  .card-title {
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 400;
+    letter-spacing: -0.4px;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .card-desc {
+    font-size: 14px;
+    line-height: 21px;
+    color: var(--mute);
+    margin: 0 0 20px;
+  }
+  .card-desc strong { color: var(--body); font-weight: 500; }
+
+  label.f {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--mute);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  input[type=text], textarea {
+    width: 100%;
+    background: var(--canvas-soft);
+    border: 1px solid var(--hairline);
+    color: var(--ink);
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.15s ease;
+  }
+  input[type=text]::placeholder, textarea::placeholder { color: var(--mute); }
+  input[type=text]:focus, textarea:focus { border-color: var(--pill-border); }
+  textarea {
+    resize: vertical;
+    min-height: 52px;
+    max-height: 180px;
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  .hint { font-size: 14px; line-height: 20px; color: var(--mute); margin-top: 8px; }
+
+  /* ============ 选项组：胶囊 ============ */
+  .row { display: flex; gap: 24px; margin-top: 24px; flex-wrap: wrap; }
+  .row > div { min-width: 0; }
+  .seg {
+    display: inline-flex;
+    gap: 8px;
+    transition: opacity 0.15s ease;
+  }
+  .seg.off { opacity: 0.4; pointer-events: none; }
+  .seg button {
+    border: 1px solid var(--pill-border);
+    background: transparent;
+    color: var(--ink);
+    padding: 5px 14px;
+    border-radius: 9999px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .seg button:hover { border-color: var(--pill-border-h); }
+  .seg button.on {
+    background: var(--ink);
+    color: var(--on-primary);
+    border-color: var(--ink);
+  }
+  .seg button:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+
+  /* ============ 片段裁剪 ============ */
+  #clip-row { margin-top: 16px; display: none; }
+  #clip-row.show { display: block; }
+  .clip-inputs { display: flex; align-items: center; gap: 8px; }
+  .clip-inputs input {
+    flex: 1; min-width: 0;
+    background: var(--canvas-soft);
+    border: 1px solid var(--hairline);
+    color: var(--ink);
+    border-radius: var(--radius);
+    padding: 10px 16px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    outline: none;
+    text-align: center;
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 0.15s ease;
+  }
+  .clip-inputs input::placeholder { color: var(--mute); }
+  .clip-inputs input:focus { border-color: var(--pill-border); }
+  .clip-dash { color: var(--mute); flex-shrink: 0; font-size: 14px; }
+
+  /* 可视化滑块 */
+  .slider {
+    position: relative;
+    height: 40px;
+    margin-top: 12px;
+    border-radius: var(--radius);
+    background: var(--canvas-mid);
+    border: 1px solid var(--hairline);
+    touch-action: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  .slider-bg {
+    position: absolute;
+    inset: 0;
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .slider-bg::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: var(--slider-img, none);
+    background-size: cover;
+    background-position: center;
+    filter: grayscale(0.35) brightness(0.55);
+  }
+  .slider-range {
+    position: absolute; top: 0; bottom: 0;
+    background: rgba(255, 122, 23, 0.20);
+    border-left: 1px solid var(--sunset);
+    border-right: 1px solid var(--sunset);
+  }
+  .slider-handle {
+    position: absolute; top: 50%;
+    width: 3px; height: 20px;
+    border-radius: 999px;
+    background: #fff;
+    transform: translate(-50%, -50%);
+    cursor: grab;
+    z-index: 2;
+    transition: height 0.12s ease;
+  }
+  .slider-handle:hover { height: 24px; }
+  .slider-handle:active, .slider-handle.dragging { cursor: grabbing; height: 24px; }
+  .slider-handle:focus-visible { outline: 1px solid #fff; outline-offset: 3px; }
+  .slider-handle .tip {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--on-primary);
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 400;
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    padding: 4px 8px;
+    border-radius: 9999px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.12s ease;
+  }
+  .slider-handle:hover .tip,
+  .slider-handle.dragging .tip,
+  .slider-handle:focus-visible .tip { opacity: 1; }
+
+  .clip-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+  #clip-dur {
+    color: var(--ink);
+    flex-shrink: 0;
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    letter-spacing: 1.2px;
+  }
+  #clip-hint {
+    color: var(--mute);
+    text-align: right;
+    font-size: 12px;
+    line-height: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* ============ 解析预览 ============ */
+  #info-box { margin-top: 16px; display: none; }
+  #info-box.show { display: block; }
+  .preview {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    background: var(--canvas-soft);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .preview img, .preview .ph {
+    width: 104px;
+    height: 58px;
+    border-radius: 4px;
+    object-fit: cover;
+    background: var(--canvas-mid);
+    flex-shrink: 0;
+    display: block;
+  }
+  .preview .ph { display: flex; align-items: center; justify-content: center; color: var(--mute); }
+  .preview .ph svg { width: 18px; height: 18px; stroke-width: 1.4; }
+  /* .meta 在进度区是 flex，这里必须显式 block 覆盖 */
+  .preview .meta { min-width: 0; flex: 1; display: block; }
+  .preview .t {
+    font-size: 20px;
+    line-height: 28px;
+    font-weight: 400;
+    letter-spacing: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .preview .d {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .preview .d .txt {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-block;
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--mute);
+    border: 1px solid var(--hairline);
+    padding: 1px 8px;
+    border-radius: 9999px;
+    flex-shrink: 0;
+  }
+
+  #info-loading {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--mute);
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 4px 0;
+    margin-top: 16px;
+  }
+  #info-loading.show { display: flex; }
+  .spinner {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    border: 1px solid var(--canvas-mid);
+    border-top-color: var(--ink);
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #info-error {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--sunset);
+    margin-top: 12px;
+    display: none;
+  }
+  #info-error.show { display: block; }
+
+  /* ============ cookies 行 ============ */
+  .cookies-row {
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .cookies-row label.f { margin: 0; }
+  input[type=file] { display: none; }
+  .file-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--pill-border);
+    border-radius: 9999px;
+    padding: 5px 14px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .file-label:hover { border-color: var(--pill-border-h); }
+  .file-label svg { width: 13px; height: 13px; stroke-width: 1.4; color: var(--body); }
+  .file-name { font-size: 14px; line-height: 20px; color: var(--mute); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* 状态标记：胶囊 + mono 小字 */
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 9999px;
+    border: 1px solid var(--hairline);
+    background: transparent;
+    color: var(--mute);
+    white-space: nowrap;
+  }
+  .tag svg { width: 12px; height: 12px; stroke-width: 1.4; flex-shrink: 0; }
+  .tag.ok { color: var(--body); }
+  .tag.bad { color: var(--sunset); border-color: rgba(255, 122, 23, 0.35); }
+
+  /* ============ 主按钮：白色实心胶囊 ============ */
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .btn-primary {
+    flex: 1;
+    background: var(--ink);
+    color: var(--on-primary);
+    border: 1px solid var(--ink);
+    border-radius: 9999px;
+    padding: 11px 20px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: opacity 0.15s ease;
+  }
+  .btn-primary:hover { opacity: 0.88; }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-primary svg { width: 15px; height: 15px; stroke-width: 1.6; }
+
+  /* 次级按钮：描边胶囊 */
+  .btn-ghost {
+    flex-shrink: 0;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--pill-border);
+    border-radius: 9999px;
+    padding: 11px 18px;
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 400;
+    cursor: pointer;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .btn-ghost:hover { border-color: var(--pill-border-h); background: rgba(255,255,255,0.04); }
+  .btn-ghost:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+  .btn-ghost svg { width: 15px; height: 15px; stroke-width: 1.6; }
+
+  /* 工具链接行 */
+  .links-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--hairline);
+    min-width: 0;
+    row-gap: 10px;
+  }
+  .links-row .tag { flex-shrink: 0; }
+  .links-row .tag span { white-space: nowrap; }
+  .links-row a {
+    color: var(--body);
+    text-decoration: none;
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    flex-shrink: 0;
+    transition: color 0.15s ease;
+  }
+  .links-row a:hover { color: var(--ink); }
+  .links-row .sep { color: var(--hairline); }
+  .links-row .spacer { flex: 1; }
+
+  /* ============ 进度 ============ */
+  #pbox { display: none; margin-top: 24px; }
+  #pbox.show { display: block; }
+  .bar-bg {
+    position: relative;
+    height: 3px;
+    background: var(--hairline);
+    border-radius: 9999px;
+    overflow: hidden;
+  }
+  .bar {
+    height: 100%;
+    width: 0%;
+    background: var(--sunset);
+    border-radius: 9999px;
+    transition: width 0.25s ease;
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--mute);
+    margin-top: 12px;
+    gap: 16px;
+  }
+  #stext { color: var(--ink); }
+  #smeta {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    color: var(--mute);
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+  }
+  #title {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+    color: var(--body);
+    margin-top: 12px;
+    word-break: break-word;
+  }
+  #segline, #proxyline, #err {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    margin-top: 6px;
+    word-break: break-word;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  #segline svg,
+  #proxyline svg,
+  #err svg,
+  #info-error svg {
+    width: 12px;
+    height: 12px;
+    stroke-width: 1.4;
+    flex-shrink: 0;
+  }
+  #segline { color: var(--mute); }
+  #proxyline { color: var(--mute); }
+  #err { color: var(--sunset); }
+
+  /* ============ 文件列表 ============ */
+  .files-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .files-head .t {
+    font-size: 32px;
+    line-height: 36px;
+    font-weight: 400;
+    letter-spacing: -0.6px;
+    color: var(--ink);
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .files-head .count {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    font-weight: 400;
+    color: var(--mute);
+  }
+  .files-head .dir {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    color: var(--mute);
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .file-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .file-item:last-child { border-bottom: none; }
+  .file-item .idx {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    color: var(--mute);
+    flex-shrink: 0;
+    width: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  .file-item .fmain { flex: 1; min-width: 0; }
+  .file-item .name {
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 400;
+    color: var(--ink);
+    word-break: break-word;
+  }
+  .file-item .info {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--mute);
+    margin-top: 4px;
+  }
+  .acts { display: flex; gap: 8px; flex-shrink: 0; }
+  .acts button {
+    border: 1px solid var(--pill-border);
+    background: transparent;
+    color: var(--ink);
+    border-radius: 9999px;
+    padding: 4px 12px;
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 400;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+  .acts .icon {
+    padding: 4px 9px;
+    color: var(--mute);
+    border-color: var(--hairline);
+  }
+  .acts .icon:hover { color: var(--ink); border-color: var(--pill-border); }
+  .acts .icon.on { background: var(--sunset); border-color: var(--sunset); color: #1a0d00; }
+  .acts .icon svg { width: 14px; height: 14px; stroke-width: 1.6; display: block; }
+  .acts .reveal:hover { border-color: var(--ink); background: var(--ink); color: var(--on-primary); }
+  .acts .del { color: var(--mute); border-color: var(--hairline); }
+  .acts .del:hover { color: var(--sunset); border-color: rgba(255, 122, 23, 0.35); }
+
+  /* ============ BPM / 调式徽章 ============ */
+  .meta-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 5px;
+  }
+  .kv {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 11px;
+    line-height: 16px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--body);
+    border: 1px solid var(--hairline);
+    border-radius: 9999px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .kv.bpm { color: var(--ink); border-color: var(--pill-border); }
+  .kv.key { color: var(--sunset-soft); border-color: rgba(255, 194, 133, 0.28); }
+  .kv.pending { color: var(--mute); border-style: dashed; }
+
+  /* ============ 队列 ============ */
+  #queue-box { display: none; margin-top: 20px; }
+  #queue-box.show { display: block; }
+  .q-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .q-head .lbl {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .q-head .n { color: var(--mute); }
+  .q-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .q-item:last-child { border-bottom: none; }
+  .q-item .qn {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 11px;
+    color: var(--mute);
+    flex-shrink: 0;
+    width: 18px;
+  }
+  .q-item .qt {
+    flex: 1;
+    min-width: 0;
+    font-size: 13px;
+    color: var(--body);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .q-item.active .qt { color: var(--ink); }
+  .q-item .qp {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 11px;
+    color: var(--mute);
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .q-item .qx {
+    border: 1px solid var(--hairline);
+    background: transparent;
+    color: var(--mute);
+    border-radius: 9999px;
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1;
+    padding: 0;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .q-item .qx:hover { color: var(--sunset); border-color: rgba(255,122,23,0.4); }
+
+  /* 空状态 */
+  .empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--canvas-soft);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 48px 32px;
+    margin-top: 24px;
+    color: var(--mute);
+  }
+  .empty svg { width: 22px; height: 22px; stroke-width: 1.4; color: var(--body); }
+  .empty .e1 {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .empty .e2 { font-size: 16px; line-height: 24px; color: var(--mute); }
+
+  /* ============ 拖拽分析器 ============ */
+  .drop {
+    border: 1px dashed var(--pill-border);
+    border-radius: var(--radius);
+    background: var(--canvas-soft);
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .drop:hover { border-color: var(--pill-border-h); }
+  .drop.over {
+    border-color: var(--ink);
+    border-style: solid;
+    background: rgba(255, 255, 255, 0.04);
+  }
+  .drop.busy { cursor: progress; opacity: 0.7; }
+  .drop-ico {
+    width: 32px; height: 32px;
+    margin: 0 auto 14px;
+    color: var(--body);
+    display: block;
+  }
+  .drop-ico svg { width: 32px; height: 32px; stroke-width: 1.3; }
+  .drop-t1 {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .drop-t2 { font-size: 14px; line-height: 20px; color: var(--mute); margin-top: 8px; }
+  .drop input[type=file] { display: none; }
+
+  #an-result { display: none; margin-top: 20px; }
+  #an-result.show { display: block; }
+  .an-card {
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 20px;
+    background: var(--canvas-soft);
+  }
+  .an-file {
+    font-size: 14px; line-height: 20px; color: var(--body);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .an-grid {
+    display: flex;
+    gap: 20px;
+    margin-top: 16px;
+    flex-wrap: wrap;
+  }
+  .an-cell { min-width: 0; }
+  .an-lbl {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 11px; line-height: 16px;
+    letter-spacing: 1.2px; text-transform: uppercase;
+    color: var(--mute);
+  }
+  .an-val {
+    font-size: 38px; line-height: 44px;
+    font-weight: 400; letter-spacing: -1px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+  }
+  .an-val.key { color: var(--sunset-soft); }
+  .an-sub { font-size: 13px; line-height: 18px; color: var(--mute); margin-top: 2px; }
+  .an-cands { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 14px; }
+  .an-cands .kv { cursor: pointer; }
+  .an-cands .kv:hover { border-color: var(--pill-border-h); color: var(--ink); }
+  .an-err {
+    margin-top: 16px;
+    font-size: 14px; line-height: 20px;
+    color: var(--sunset);
+  }
+  .an-note {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--hairline);
+    font-size: 13px; line-height: 20px;
+    color: var(--mute);
+  }
+
+  .foot {
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--mute);
+    border-top: 1px solid var(--hairline);
+    padding: 48px 0 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;    flex-wrap: wrap;
+  }
+  .foot .kbd {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 1.2px;
+    color: var(--body);
+  }
+
+  /* ============ 标签编辑对话框 ============ */
+  .modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    z-index: 100;
+  }
+  .modal.show { display: flex; }
+  .modal-card {
+    background: var(--canvas-card);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    width: 100%;
+    max-width: 480px;
+    max-height: 88vh;
+    overflow: auto;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .modal-title {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: var(--ink);
+  }
+  .modal-x {
+    background: transparent;
+    border: none;
+    color: var(--mute);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+    font-family: inherit;
+  }
+  .modal-x:hover { color: var(--ink); }
+  .modal-body { padding: 20px; }
+  .fg { margin-bottom: 14px; }
+  .fg-row { display: flex; gap: 12px; }
+  .fg-row .fg { flex: 1; min-width: 0; }
+  .modal-body input[type=text] { padding: 8px 12px; font-size: 14px; }
+  .modal-foot {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--hairline);
+  }
+  .modal-hint {
+    flex: 1;
+    font-size: 12px;
+    color: var(--mute);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .modal-foot .btn-ghost { padding: 9px 18px; }
+  .cover-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  /* ============ 响应式 ============ */
+  @media (max-width: 768px) {
+    .shell, .nav { padding-left: 20px; padding-right: 20px; }
+    .nav { padding: 12px 20px; }
+    .hero { padding: 48px 0 32px; }
+    h1 { font-size: 32px; line-height: 36px; letter-spacing: -0.6px; }
+    .lead { font-size: 16px; line-height: 24px; margin-top: 16px; }
+    .card { padding: 20px; }
+    .files-head .t { font-size: 24px; line-height: 28px; }
+    .files-head .dir { max-width: 120px; }
+    .foot { flex-direction: column; gap: 8px; }
+  }
+
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-name">音频下载器</span>
+    </div>
+    <div class="nav-right"><span class="dot"></span>local instance</div>
+  </div>
+</nav>
+
+<div class="shell">
+
+  <section class="hero">
+    <div class="eyebrow">AUDIO EXTRACTION</div>
+    <h1>链接进，MP3 出。</h1>
+    <p class="lead">把 YouTube、B站、网易云、抖音的链接，存成本机的一份音频文件。</p>
+  </section>
+
+  <div class="grid">
+
+    <!-- 左：下载 -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-eyebrow">01 — SOURCE</span>
+        <span class="card-hint">1000+ SITES</span>
+      </div>
+
+      <label class="f" for="url">URL</label>
+      <textarea id="url" rows="2" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false"></textarea>
+      <div class="hint">一行一个链接，可一次贴多个排队下载</div>
+
+      <div id="info-loading"><div class="spinner"></div><span>PARSING</span></div>
+      <div id="info-box"></div>
+      <div id="info-error"></div>
+
+      <div class="row">
+        <div>
+          <label class="f">FORMAT</label>
+          <div class="seg" id="seg-format">
+            <button data-v="mp3" class="on">MP3</button>
+            <button data-v="wav">WAV</button>
+          </div>
+        </div>
+        <div>
+          <label class="f">BITRATE</label>
+          <div class="seg" id="seg-quality">
+            <button data-v="128">128k</button>
+            <button data-v="192" class="on">192k</button>
+            <button data-v="320">320k</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label class="f">RANGE</label>
+          <div class="seg" id="seg-scope">
+            <button data-v="full" class="on">完整</button>
+            <button data-v="clip">裁剪片段</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="clip-row">
+        <div class="clip-inputs">
+          <input type="text" id="clip-start" placeholder="0:00" maxlength="12" inputmode="numeric" autocomplete="off">
+          <span class="clip-dash">—</span>
+          <input type="text" id="clip-end" placeholder="结尾" maxlength="12" inputmode="numeric" autocomplete="off">
+        </div>
+        <div class="slider" id="clip-slider" style="display:none">
+          <div class="slider-bg"></div>
+          <div class="slider-range" id="slider-range"></div>
+          <div class="slider-handle" id="handle-start" data-h="start" tabindex="0" role="slider" aria-label="片段起始"><span class="tip"></span></div>
+          <div class="slider-handle" id="handle-end" data-h="end" tabindex="0" role="slider" aria-label="片段结束"><span class="tip"></span></div>
+        </div>
+        <div class="clip-meta">
+          <span id="clip-dur"></span>
+          <span id="clip-hint">拖动滑块或直接输入时间</span>
+        </div>
+      </div>
+
+      <div class="cookies-row">
+        <label class="f" for="cookie-file">COOKIES</label>
+        <label class="file-label" for="cookie-file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4L7 9M12 4l5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span id="cookie-file-name">选择文件</span>
+        </label>
+        <input type="file" id="cookie-file" accept=".txt,text/plain">
+        <span class="tag" id="cookie-tag">未加载</span>
+        <a href="#" id="cookie-auto" style="font-size:12px;color:var(--accent);text-decoration:none;margin-left:6px">自动获取</a>
+        <a href="#" id="cookie-del" style="font-size:12px;color:var(--mute);text-decoration:none;display:none">移除</a>
+      </div>
+      <div class="hint" id="cookie-hint">遇机器人验证时，点「自动获取」登录一次即可；或手动上传 cookies.txt</div>
+
+      <div class="btn-row">
+        <button class="btn-primary" id="btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M12 15l-4-4M12 15l4-4"/><path d="M4 19h16"/></svg>
+          开始下载
+        </button>
+        <button class="btn-ghost" id="btn-folder" title="打开 downloads 文件夹">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+          文件夹
+        </button>
+      </div>
+
+      <div class="links-row">
+        <span class="tag" id="env-tag">检测中</span>
+        <span class="tag" id="proxy-tag">检测中</span>
+        <span class="spacer"></span>
+        <a href="#" id="redetect">重新检测</a>
+        <span class="sep">/</span>
+        <a href="#" id="btn-update">更新 yt-dlp</a>
+        <a href="#" id="btn-restart" style="display:none">重启服务</a>
+      </div>
+
+      <div id="pbox">
+        <div class="bar-bg"><div class="bar" id="bar"></div></div>
+        <div class="meta">
+          <span id="stext">准备中</span>
+          <span id="smeta"></span>
+        </div>
+        <div id="title"></div>
+        <div id="segline"></div>
+        <div id="proxyline"></div>
+        <div id="err"></div>
+      </div>
+    </div>
+
+    <!-- 拖拽分析 BPM / 调式 -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-eyebrow">02 — BPM &amp; KEY</span>
+        <span class="card-hint" id="an-engine">LIBROSA</span>
+      </div>
+
+      <div class="card-title">测 BPM 与调式</div>
+      <p class="card-desc">拖入或选一个音频，算出它的<strong>速度（BPM）</strong>、<strong>调性（Key）</strong>和 Camelot 编号，DJ 对拍、和声混音都用得上。</p>
+
+      <div class="drop" id="drop">
+        <input type="file" id="drop-file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.wma,.aiff,.aif">
+        <span class="drop-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4L7 9M12 4l5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        </span>
+        <div class="drop-t1" id="drop-t1">拖音频到这里测 BPM</div>
+        <div class="drop-t2" id="drop-t2">或点击选择文件 · MP3 / WAV / M4A / FLAC / OGG</div>
+      </div>
+
+      <div id="an-result"></div>
+    </div>
+
+    <!-- 下方：已保存 -->
+    <div class="card">
+      <div class="files-head">
+        <div class="t">已保存<span class="count" id="file-count"></span></div>
+        <div class="dir" id="dirpath"></div>
+      </div>
+      <div id="queue-box"></div>
+      <div id="files"></div>
+    </div>
+
+  </div>
+
+  <div class="foot">
+    <span>本地个人使用 · 文件在 downloads 目录</span>
+    <span class="kbd">MP3 自动嵌入封面与曲目信息</span>
+  </div>
+</div>
+
+<!-- 标签编辑对话框 -->
+<div class="modal" id="tag-modal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <span class="modal-title">编辑标签</span>
+      <button class="modal-x" id="tag-close" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="fg"><label class="f" for="tg-title">TITLE</label><input type="text" id="tg-title"></div>
+      <div class="fg"><label class="f" for="tg-artist">ARTIST</label><input type="text" id="tg-artist"></div>
+      <div class="fg"><label class="f" for="tg-album">ALBUM</label><input type="text" id="tg-album"></div>
+      <div class="fg-row">
+        <div class="fg"><label class="f" for="tg-albumartist">ALBUM ARTIST</label><input type="text" id="tg-albumartist"></div>
+        <div class="fg"><label class="f" for="tg-date">YEAR</label><input type="text" id="tg-date" maxlength="10"></div>
+      </div>
+      <div class="fg-row">
+        <div class="fg"><label class="f" for="tg-genre">GENRE</label><input type="text" id="tg-genre"></div>
+        <div class="fg"><label class="f" for="tg-track">TRACK</label><input type="text" id="tg-track" maxlength="8"></div>
+      </div>
+      <div class="fg" id="tg-cover-row"><label class="f">COVER</label>
+        <div class="cover-line">
+          <span class="tag" id="tg-cover-tag">无封面</span>
+          <label class="file-label" for="tg-cover">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4L7 9M12 4l5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            换封面
+          </label>
+          <input type="file" id="tg-cover" accept="image/*">
+          <a href="#" id="tg-cover-del" style="font-size:12px;color:var(--mute);text-decoration:none">移除</a>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="modal-hint" id="tg-hint"></span>
+        <button class="btn-ghost" id="tag-cancel">取消</button>
+        <button class="btn-primary" id="tag-save" style="flex:0 0 auto;padding:9px 22px">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+/* file:// 直接打开时，相对路径 /api 会解析到 file:///api 导致 Failed to fetch；
+   此时统一用本地服务地址，http 方式打开则保持相对路径 */
+const API = location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+let pollTimer = null;
+let curFmt = 'mp3', curQuality = '192', curScope = 'full';
+let curDuration = '';
+let lastInfoUrl = '';
+let infoTimer = null, infoLoading = false;
+
+/* ===== 内联图标 ===== */
+const ICON = {
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4l9 16H3L12 4z"/><path d="M12 10v4M12 17h.01"/></svg>',
+  walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/></svg>',
+  wave: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>',
+  empty: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>'
+};
+
+/* ===== 主题：xAI 风格为深色单主题，不做明暗切换 ===== */
+document.documentElement.dataset.theme = 'dark';
+
+/* ===== 分段控件 ===== */
+function initSeg(id, cb) {
+  const el = $(id);
+  el.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    el.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    cb(b.dataset.v);
+  }));
+}
+initSeg('seg-format', v => {
+  curFmt = v;
+  $('seg-quality').classList.toggle('off', v === 'wav');
+});
+initSeg('seg-quality', v => curQuality = v);
+initSeg('seg-scope', v => {
+  curScope = v;
+  $('clip-row').classList.toggle('show', v === 'clip');
+});
+
+/* ===== 片段时间解析（与后端一致） ===== */
+function parseTimeStr(s) {
+  s = (s || '').trim();
+  if (!s) return null;
+  if (!/^\d+(:\d{1,2}){0,2}$/.test(s)) return NaN;
+  const p = s.split(':').map(Number);
+  if (p.length === 3) { if (p[1] > 59 || p[2] > 59) return NaN; return p[0] * 3600 + p[1] * 60 + p[2]; }
+  if (p.length === 2) { if (p[1] > 59) return NaN; return p[0] * 60 + p[1]; }
+  return p[0];
+}
+
+/* ===== 可视化片段滑块 ===== */
+let clipDuration = 0;          // 当前音频总时长（秒），0 = 未知
+const SLIDER_MIN_GAP = 1;      // 最短片段（秒）
+
+function fmtSec(s) {
+  s = Math.max(0, Math.round(s || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const p = n => String(n).padStart(2, '0');
+  return h ? h + ':' + p(m) + ':' + p(sec) : m + ':' + p(sec);
+}
+
+function readClip() {
+  return { s: parseTimeStr($('clip-start').value), e: parseTimeStr($('clip-end').value) };
+}
+
+function writeClip(s, e) {
+  $('clip-start').value = s ? fmtSec(s) : '';
+  $('clip-end').value = e == null ? '' : fmtSec(e);
+  updateSliderUI();
+}
+
+function setSliderImage(url) {
+  const s = $('clip-slider');
+  if (url) s.style.setProperty('--slider-img', 'url("' + API + '/api/thumb?url=' + encodeURIComponent(url) + '")');
+  else s.style.removeProperty('--slider-img');
+}
+
+function updateSliderUI() {
+  const slider = $('clip-slider');
+  if (!clipDuration) { slider.style.display = 'none'; $('clip-dur').textContent = ''; return; }
+  slider.style.display = '';
+  const { s, e } = readClip();
+  const start = (s == null || Number.isNaN(s)) ? 0 : Math.min(Math.max(s, 0), clipDuration);
+  const end = (e == null || Number.isNaN(e)) ? clipDuration : Math.min(Math.max(e, 0), clipDuration);
+  const lp = v => (v / clipDuration * 100) + '%';
+  $('slider-range').style.left = lp(start);
+  $('slider-range').style.width = lp(Math.max(end - start, 0));
+  $('handle-start').style.left = lp(start);
+  $('handle-end').style.left = lp(end);
+  $('handle-start').querySelector('.tip').textContent = fmtSec(start);
+  $('handle-end').querySelector('.tip').textContent = (e == null || Number.isNaN(e)) ? '结尾' : fmtSec(end);
+  const endLabel = (e == null || Number.isNaN(e)) ? '结尾' : fmtSec(end);
+  $('clip-dur').textContent = fmtSec(start) + ' – ' + endLabel + '　已选 ' + fmtSec(end - start);
+}
+
+function sliderTimeFromX(clientX) {
+  const r = $('clip-slider').getBoundingClientRect();
+  const ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+  return Math.round(ratio * clipDuration);
+}
+
+function moveHandle(which, t) {
+  const { s, e } = readClip();
+  const curS = (s == null || Number.isNaN(s)) ? 0 : Math.min(s, clipDuration);
+  const curE = (e == null || Number.isNaN(e)) ? clipDuration : Math.min(e, clipDuration);
+  if (which === 'start') {
+    writeClip(Math.max(0, Math.min(t, curE - SLIDER_MIN_GAP)), e == null ? null : curE);
+  } else {
+    writeClip(curS, Math.min(clipDuration, Math.max(t, curS + SLIDER_MIN_GAP)));
+  }
+}
+
+let dragHandle = null;
+(function initSlider() {
+  const slider = $('clip-slider');
+  slider.addEventListener('pointerdown', ev => {
+    if (!clipDuration) return;
+    const handle = ev.target.closest('.slider-handle');
+    const t = sliderTimeFromX(ev.clientX);
+    let which = handle ? handle.dataset.h : null;
+    if (!which) {
+      // 点轨道空白处：移动较近的手柄
+      const { s, e } = readClip();
+      const curS = (s == null || Number.isNaN(s)) ? 0 : Math.min(s, clipDuration);
+      const curE = (e == null || Number.isNaN(e)) ? clipDuration : Math.min(e, clipDuration);
+      which = Math.abs(t - curS) <= Math.abs(t - curE) ? 'start' : 'end';
+    }
+    dragHandle = which;
+    (which === 'start' ? $('handle-start') : $('handle-end')).classList.add('dragging');
+    try { slider.setPointerCapture(ev.pointerId); } catch (err) {}
+    moveHandle(which, t);
+    ev.preventDefault();
+  });
+  slider.addEventListener('pointermove', ev => {
+    if (!dragHandle) return;
+    moveHandle(dragHandle, sliderTimeFromX(ev.clientX));
+  });
+  const endDrag = () => {
+    if (!dragHandle) return;
+    $('handle-start').classList.remove('dragging');
+    $('handle-end').classList.remove('dragging');
+    dragHandle = null;
+  };
+  slider.addEventListener('pointerup', endDrag);
+  slider.addEventListener('pointercancel', endDrag);
+  // 键盘微调：方向键 ±1 秒，Shift ±10 秒
+  [$('handle-start'), $('handle-end')].forEach(h => {
+    h.addEventListener('keydown', ev => {
+      if (!clipDuration) return;
+      const which = h.dataset.h;
+      const { s, e } = readClip();
+      const cur = which === 'start'
+        ? ((s == null || Number.isNaN(s)) ? 0 : s)
+        : ((e == null || Number.isNaN(e)) ? clipDuration : e);
+      let t = cur;
+      if (ev.key === 'ArrowLeft') t = cur - (ev.shiftKey ? 10 : 1);
+      else if (ev.key === 'ArrowRight') t = cur + (ev.shiftKey ? 10 : 1);
+      else return;
+      ev.preventDefault();
+      moveHandle(which, t);
+    });
+  });
+})();
+
+// 输入框 ↔ 滑块双向同步
+['clip-start', 'clip-end'].forEach(id => {
+  $(id).addEventListener('input', updateSliderUI);
+});
+
+function updateClipHint() {
+  const base = '拖动滑块或直接输入时间';
+  $('clip-hint').textContent = curDuration ? '时长 ' + curDuration + ' · ' + base : base;
+}
+
+/* ===== 链接解析预览 ===== */
+function fmtSize(b) {
+  if (!b) return '';
+  if (b < 1048576) return (b / 1024).toFixed(0) + ' KB';
+  if (b < 1073741824) return (b / 1048576).toFixed(1) + ' MB';
+  return (b / 1073741824).toFixed(2) + ' GB';
+}
+
+function hideInfo() {
+  $('info-box').className = '';
+  $('info-box').innerHTML = '';
+  $('info-error').className = '';
+  $('info-loading').className = '';
+}
+
+async function fetchInfo() {
+  const url = $('url').value.trim();
+  if (!url || !/^https?:\/\//i.test(url)) { hideInfo(); return; }
+  if (infoLoading) return;
+  infoLoading = true;
+  $('info-error').className = '';
+  $('info-box').className = '';
+  $('info-loading').className = 'show';
+  try {
+    const d = await (await fetch(API + '/api/info', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({url})
+    })).json();
+    if (d.ok) renderInfo(d, url); else showInfoError(d.error);
+  } catch (e) { hideInfo(); }
+  finally { infoLoading = false; $('info-loading').className = ''; }
+}
+
+function showInfoError(msg) {
+  $('info-box').className = '';
+  if (/not a bot|Sign in to confirm|cookies/i.test(msg)) {
+    msg = '触发了机器人验证，请上传 cookies.txt 后重试';
+  }
+  $('info-error').innerHTML = ICON.warn + '<span>' + esc(msg) + '</span>';
+  $('info-error').className = 'show';
+}
+
+function renderInfo(d, url) {
+  const isNew = url !== lastInfoUrl;
+  lastInfoUrl = url;
+  curDuration = (!d.playlist && d.duration) ? d.duration : '';
+  clipDuration = (!d.playlist && d.duration_sec) ? d.duration_sec : 0;
+  // 换了新视频才清空片段选择；同一链接重复解析（blur/回车）保留用户已选区间
+  if (isNew) {
+    $('clip-start').value = '';
+    $('clip-end').value = '';
+  }
+  setSliderImage(!d.playlist && d.thumbnail ? d.thumbnail : '');
+  updateClipHint();
+  updateSliderUI();
+  const box = $('info-box');
+  let html = '<div class="preview">';
+  if (d.playlist) {
+    html += '<div class="ph">' + ICON.wave + '</div>'
+          + '<div class="meta"><div class="t">' + esc(d.title) + '</div>'
+          + '<div class="d"><span class="txt">' + esc(d.extractor || '播放列表')
+          + ' · ' + d.count + ' 个视频</span></div></div>';
+  } else {
+    // 缩略图走本地代理转发；代理暂时不通时降级成占位图，避免破图
+    const thumb = d.thumbnail
+      ? '<img src="' + API + '/api/thumb?url=' + encodeURIComponent(d.thumbnail) + '" alt=""'
+        + ' onerror="this.outerHTML=\'<div class=\\\'ph\\\'>' + ICON.wave.replace(/"/g, '&quot;') + '</div>\'">'
+      : '<div class="ph">' + ICON.wave + '</div>';
+    const bits = [];
+    if (d.extractor) bits.push(esc(d.extractor));
+    if (d.uploader) bits.push(esc(d.uploader));
+    if (d.duration) bits.push(d.duration);
+    if (d.size_str) bits.push(d.size_str);
+    if (d.is_live) bits.push('直播');
+    html += thumb + '<div class="meta"><div class="t">' + esc(d.title) + '</div>'
+          + '<div class="d"><span class="txt">' + bits.join('  ·  ') + '</span></div></div>';
+  }
+  box.innerHTML = html + '</div>';
+  box.className = 'show';
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+$('url').addEventListener('input', () => {
+  clearTimeout(infoTimer);
+  infoTimer = setTimeout(fetchInfo, 700);
+});
+$('url').addEventListener('blur', fetchInfo);
+$('url').addEventListener('keydown', e => {
+  // 多行文本框：Enter 换行，Ctrl/⌘+Enter 才触发解析
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); fetchInfo(); }
+});
+
+/* ===== 下载 ===== */
+const STATUS = {queued:'排队中', parsing:'解析链接', downloading:'下载中', converting:'转换音频',
+                analyzing:'分析中', retrying:'重试中', done:'完成', error:'失败', canceled:'已取消'};
+
+async function startDownload() {
+  const raw = $('url').value.trim();
+  if (!raw) return;
+
+  // 一行一个链接，支持批量
+  const urls = raw.split(/[\r\n]+/).map(x => x.trim()).filter(Boolean);
+  const valid = urls.filter(u => /^https?:\/\//i.test(u));
+  if (!valid.length) {
+    showErr('没有可用的链接（需以 http(s):// 开头）');
+    return;
+  }
+
+  let clipStart = '', clipEnd = '';
+  if (curScope === 'clip') {
+    const s = parseTimeStr($('clip-start').value);
+    const e = parseTimeStr($('clip-end').value);
+    if (Number.isNaN(s) || Number.isNaN(e) || (s != null && e != null && s >= e)) {
+      showErr((Number.isNaN(s) || Number.isNaN(e))
+        ? '片段时间格式不正确，支持 90 / 1:30 / 1:02:03'
+        : '片段起始时间需早于结束时间');
+      return;
+    }
+    // 片段只对单条链接有意义
+    if (valid.length > 1) {
+      showErr('批量下载不支持片段裁剪，请切回「完整」或一次只下一个');
+      return;
+    }
+    clipStart = $('clip-start').value.trim();
+    clipEnd = $('clip-end').value.trim();
+  }
+
+  $('btn').disabled = true;
+  $('pbox').className = 'show';
+  $('bar').style.width = '0%';
+  $('stext').textContent = valid.length > 1 ? '加入队列' : '提交中';
+  $('smeta').textContent = '';
+  $('title').textContent = '';
+  $('segline').textContent = '';
+  $('proxyline').textContent = '';
+  $('err').textContent = '';
+
+  try {
+    if (valid.length === 1) {
+      const r = await fetch(API + '/api/download', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({url: valid[0], format: curFmt, quality: curQuality,
+                              clip_start: clipStart, clip_end: clipEnd})
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        $('stext').textContent = '提交失败';
+        showErr(friendlyErr(d.error));
+        $('btn').disabled = false;
+        return;
+      }
+      poll(d.task_id);
+    } else {
+      const r = await fetch(API + '/api/batch', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({urls: valid, format: curFmt, quality: curQuality})
+      });
+      const d = await r.json();
+      if (!d.ok) {
+        $('stext').textContent = '提交失败';
+        showErr(friendlyErr(d.error));
+        $('btn').disabled = false;
+        return;
+      }
+      $('stext').textContent = '已加入队列 ' + d.task_ids.length + ' 个';
+      $('smeta').textContent = d.skipped && d.skipped.length ? '跳过 ' + d.skipped.length + ' 条无效链接' : '';
+      $('btn').disabled = false;
+      $('url').value = '';
+      loadQueue();
+      loadFiles();
+    }
+  } catch (e) {
+    $('stext').textContent = '请求失败';
+    showErr(e.message);
+    $('btn').disabled = false;
+  }
+}
+
+function friendlyErr(msg) {
+  msg = msg || '未知错误';
+  if (/not a bot|Sign in to confirm|cookies/i.test(msg)) {
+    return '触发了机器人验证。请上传 cookies.txt（浏览器装 Get cookies.txt LOCALLY 扩展，在 youtube.com 导出后上传），或稍后重试';
+  }
+  return msg;
+}
+
+function showErr(msg) {
+  $('pbox').className = 'show';
+  $('stext').textContent = '无法开始';
+  $('bar').style.width = '0%';
+  $('smeta').textContent = '';
+  $('title').textContent = '';
+  $('segline').textContent = '';
+  $('proxyline').textContent = '';
+  $('err').textContent = msg;
+}
+
+/* 队列轮询：任务多时持续刷新 */
+let qTimer = null;
+async function loadQueue() {
+  let d;
+  try { d = await (await fetch(API + '/api/queue')).json(); } catch (e) { return; }
+  const box = $('queue-box');
+  if (!d.ok || !d.queue.length) {
+    box.className = '';
+    box.innerHTML = '';
+    if (qTimer) { clearInterval(qTimer); qTimer = null; }
+    return;
+  }
+  box.className = 'show';
+  const runningItem = d.queue.find(x => x.status !== 'queued');
+  box.innerHTML = '<div class="q-head"><span class="lbl">QUEUE <span class="n">' + d.queue.length + '</span></span>'
+    + '<span class="lbl n">' + (d.running ? 'RUNNING' : 'WAITING') + '</span></div>'
+    + d.queue.map((it, i) => {
+      const active = runningItem && runningItem.task_id === it.task_id;
+      const label = it.title || it.url;
+      const pct = Math.round(it.percent || 0);
+      const status = active ? (STATUS[it.status] || it.status) + ' ' + pct + '%' : '等待中';
+      return '<div class="q-item' + (active ? ' active' : '') + '">'
+        + '<span class="qn">' + String(i + 1).padStart(2, '0') + '</span>'
+        + '<span class="qt">' + esc(label) + '</span>'
+        + '<span class="qp">' + esc(status) + '</span>'
+        + '<button class="qx" title="取消" onclick="cancelTask(\'' + it.task_id + '\')">×</button>'
+        + '</div>';
+    }).join('');
+
+  if (!qTimer) qTimer = setInterval(loadQueue, 1500);
+}
+
+async function cancelTask(tid) {
+  try {
+    const r = await fetch(API + '/api/cancel/' + tid, {method: 'POST'});
+    const d = await r.json();
+    if (!d.ok) alert(d.error || '取消失败');
+  } catch (e) {}
+  loadQueue();
+}
+
+function poll(tid) {
+  clearInterval(pollTimer);
+  loadQueue();
+  pollTimer = setInterval(async () => {
+    let d;
+    try { d = await (await fetch(API + '/api/status/' + tid)).json(); } catch (e) { return; }
+    if (!d.ok) { clearInterval(pollTimer); return; }
+    const t = d.task;
+    $('stext').textContent = (STATUS[t.status] || t.status) + ' ' + Math.round(t.percent || 0) + '%';
+    $('bar').style.width = (t.percent || 0) + '%';
+    $('smeta').textContent = [t.speed, t.eta ? '剩余 ' + t.eta : ''].filter(Boolean).join('  ·  ');
+    if (t.title) {
+      $('title').textContent = t.title + (t.extractor ? '  ·  ' + t.extractor : '') + (t.duration ? '  ·  ' + t.duration : '');
+    }
+    $('segline').innerHTML = t.segment ? ICON.walk + '<span>片段 ' + esc(t.segment) + '</span>' : '';
+    if (t.proxy) {
+      $('proxyline').innerHTML = ICON.lock + '<span>代理 ' + esc(t.proxy) + (t.proxy_source ? '（' + esc(t.proxy_source) + '）' : '') + '</span>';
+    }
+    loadQueue();
+    if (t.status === 'done' || t.status === 'error' || t.status === 'canceled') {
+      clearInterval(pollTimer);
+      if (t.status === 'error') {
+        $('stext').textContent = '失败';
+        $('err').textContent = friendlyErr(t.error);
+      }
+      // 显示分析结果
+      if (t.status === 'done' && (t.bpm || t.music_key)) {
+        const bits = [];
+        if (t.bpm) bits.push('BPM ' + t.bpm);
+        if (t.music_key) bits.push('调式 ' + t.music_key + (t.camelot ? ' · ' + t.camelot : ''));
+        $('smeta').textContent = bits.join('   ');
+      }
+      $('btn').disabled = false;
+      loadFiles();
+      // 队列还有活儿就继续盯
+      setTimeout(() => { loadQueue(); if (qTimer) return; }, 1200);
+    }
+  }, 800);
+}
+
+$('btn').addEventListener('click', startDownload);
+
+/* ===== 文件列表 ===== */
+function fmtTime(ts) {
+  const d = new Date(ts * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+
+async function loadFiles(opts) {
+  let d;
+  try { d = await (await fetch(API + '/api/files')).json(); } catch (e) { return; }
+  $('dirpath').textContent = d.dir || '';
+  $('dirpath').title = d.dir || '';
+  $('file-count').textContent = d.files.length ? String(d.files.length) : '';
+  const box = $('files');
+  if (!d.files.length) {
+    box.innerHTML = '<div class="empty">' + ICON.empty
+      + '<div class="e1">还没有文件</div>'
+      + '<div class="e2">粘贴链接，下载完成会出现在这里</div></div>';
+    return;
+  }
+  // 首次进入时把没算过的文件补上 BPM（后台串行，不挡渲染）
+  if (!(opts && opts.noAuto)) autoAnalyzeMissing(d.files);
+  box.innerHTML = d.files.map((f, i) => {
+    const isWav = /\.wav$/i.test(f.name);
+    const q = encodeURIComponent(f.name);
+    const bits = [];
+    if (f.bpm) bits.push('<span class="kv bpm">' + f.bpm + ' BPM</span>');
+    if (f.key) bits.push('<span class="kv key">' + esc(f.key) + (f.camelot ? ' · ' + f.camelot : '') + '</span>');
+    return `
+    <div class="file-item${isWav ? ' wav' : ''}" data-name="${esc(f.name)}">
+      <span class="idx">${String(i + 1).padStart(2, '0')}</span>
+      <div class="fmain">
+        <div class="name">${esc(f.name)}</div>
+        <div class="info">${isWav ? 'WAV' : 'MP3'} / ${fmtSize(f.size)} / ${fmtTime(f.mtime)}</div>
+        <div class="meta-row">
+          ${bits.join('')}
+          <span class="kv pending" id="an-${i}" style="cursor:pointer" title="点这里分析 BPM 与调式"
+                onclick="analyzeFile('${q}', ${i})">${bits.length ? '' : '测 BPM / KEY'}</span>
+        </div>
+      </div>
+      <div class="acts">
+        <button class="icon" title="试听" onclick="previewAudio('${q}', this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button class="icon reveal" title="在文件夹中显示" onclick="revealFile('${q}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+        </button>
+        <button class="icon" title="编辑标签" onclick="openTags('${q}')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L20 8l-4-4L4 16v4z"/></svg>
+        </button>
+        <button class="del" onclick="delFile('${q}')">删除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ===== 文件操作：定位 / 试听 / 分析 ===== */
+// 自动补齐 BPM：页面加载后串行分析还没算过的文件（最多 20 个，避免一次打满 CPU）
+let autoAnalyzing = false;
+const AUTO_LIMIT = 20;
+async function autoAnalyzeMissing(files) {
+  if (autoAnalyzing) return;
+  const todo = files
+    .filter(f => /\.(mp3|wav|m4a|aac)$/i.test(f.name) && f.bpm == null)
+    .slice(0, AUTO_LIMIT);
+  if (!todo.length) return;
+  autoAnalyzing = true;
+  for (const f of todo) {
+    try {
+      await fetch(API + '/api/analyze/' + encodeURIComponent(f.name), {method: 'POST'});
+    } catch (e) { /* 单个失败不影响后面的 */ }
+  }
+  autoAnalyzing = false;
+  loadFiles({noAuto: true});
+}
+
+async function revealFile(name) {
+  try {
+    const r = await fetch(API + '/api/reveal/' + name, {method: 'POST'});
+    const d = await r.json();
+    if (!d.ok) alert(d.error || '打开失败');
+  } catch (e) { alert('打开失败：' + e.message); }
+}
+
+async function openFolder() {
+  try {
+    const r = await fetch(API + '/api/open-folder', {method: 'POST'});
+    const d = await r.json();
+    if (!d.ok) alert(d.error || '打开失败');
+  } catch (e) { alert('打开失败：' + e.message); }
+}
+
+let audioEl = null, playingBtn = null;
+function previewAudio(name, btn) {
+  if (audioEl && playingBtn === btn) {
+    if (audioEl.paused) { audioEl.play(); btn.classList.add('on'); }
+    else { audioEl.pause(); btn.classList.remove('on'); }
+    return;
+  }
+  stopPreview();
+  audioEl = new Audio(API + '/api/play/' + name);
+  playingBtn = btn;
+  btn.classList.add('on');
+  audioEl.addEventListener('ended', stopPreview);
+  audioEl.addEventListener('error', () => { stopPreview(); alert('无法播放（浏览器不支持该格式）'); });
+  audioEl.play().catch(e => { stopPreview(); alert('播放失败：' + e.message); });
+}
+function stopPreview() {
+  if (audioEl) { audioEl.pause(); audioEl.src = ''; audioEl = null; }
+  if (playingBtn) { playingBtn.classList.remove('on'); playingBtn = null; }
+}
+
+async function analyzeFile(name, i) {
+  const el = document.getElementById('an-' + i);
+  if (el) { el.textContent = '分析中…'; el.classList.remove('pending'); }
+  try {
+    const r = await fetch(API + '/api/analyze/' + name, {method: 'POST'});
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '分析失败');
+    loadFiles();
+  } catch (e) {
+    if (el) { el.textContent = '测 BPM / KEY'; el.classList.add('pending'); }
+    alert('分析失败：' + e.message);
+  }
+}
+
+async function delFile(name) {
+  if (!confirm('确定删除 ' + decodeURIComponent(name) + ' ?')) return;
+  await fetch(API + '/api/delete/' + name, {method: 'POST'});
+  loadFiles();
+}
+
+/* ===== 环境检测 ===== */
+async function loadConfig() {
+  try {
+    const d = await (await fetch(API + '/api/config')).json();
+    if (d.ok) {
+      const t = $('env-tag');
+      if (d.ffmpeg) {
+        t.innerHTML = ICON.check + '<span>ffmpeg · yt-dlp ' + esc(d.yt_dlp) + '</span>';
+      } else {
+        t.innerHTML = ICON.warn + '<span>缺少 ffmpeg</span>';
+        t.classList.add('bad');
+      }
+      if (d.cookies) setCookieTag(true);
+    }
+  } catch (e) {}
+  detectProxy();
+}
+
+async function detectProxy(force) {
+  const t = $('proxy-tag');
+  try {
+    const d = await (await fetch(API + '/api/detect-proxy' + (force ? '?force=1' : ''))).json();
+    if (d.ok && d.proxy) {
+      t.innerHTML = ICON.lock + '<span>代理 ' + esc(d.proxy) + '</span>';
+      t.title = d.source || '';
+      t.classList.remove('bad');
+      t.classList.add('ok');
+    } else {
+      t.innerHTML = ICON.warn + '<span>无可用代理</span>';
+      t.classList.remove('ok');
+      t.classList.add('bad');
+    }
+  } catch (e) { t.textContent = '代理检测失败'; }
+}
+
+$('redetect').addEventListener('click', e => {
+  e.preventDefault();
+  $('proxy-tag').textContent = '正在检测';
+  $('proxy-tag').className = 'tag';
+  detectProxy(true);
+});
+
+$('btn-update').addEventListener('click', async e => {
+  e.preventDefault();
+  if (!confirm('更新 yt-dlp 到最新版？下载失效时先点这个。更新后需重启生效。')) return;
+  $('btn-update').textContent = '更新中';
+  try {
+    const d = await (await fetch(API + '/api/update', {method: 'POST'})).json();
+    if (d.ok) {
+      $('btn-update').textContent = '已更新';
+      $('btn-restart').style.display = 'inline';
+      $('env-tag').textContent = 'yt-dlp 已更新，重启后生效';
+    } else { $('btn-update').textContent = '更新失败'; }
+  } catch (err) { $('btn-update').textContent = '更新失败'; }
+});
+
+$('btn-restart').addEventListener('click', async e => {
+  e.preventDefault();
+  $('btn-restart').textContent = '重启中';
+  try { await fetch(API + '/api/restart', {method: 'POST'}); } catch (err) {}
+  setTimeout(() => location.reload(), 4000);
+});
+
+/* ===== cookies ===== */
+function setCookieTag(loaded) {
+  const t = $('cookie-tag');
+  if (loaded) {
+    t.innerHTML = ICON.check + '<span>已加载</span>';
+    t.classList.add('ok');
+    $('cookie-del').style.display = 'inline';
+    $('cookie-file-name').textContent = '更换文件';
+  } else {
+    t.innerHTML = '<span>未加载</span>';
+    t.classList.remove('ok');
+    $('cookie-del').style.display = 'none';
+    $('cookie-file-name').textContent = '选择文件';
+  }
+}
+
+$('cookie-file').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  const t = $('cookie-tag');
+  t.textContent = '上传中';
+  try {
+    const d = await (await fetch(API + '/api/cookies', {method: 'POST', body: fd})).json();
+    if (d.ok) setCookieTag(true);
+    else { t.textContent = d.error || '上传失败'; t.classList.remove('ok'); }
+  } catch (err) { t.textContent = '上传失败'; t.classList.remove('ok'); }
+});
+
+$('cookie-del').addEventListener('click', async e => {
+  e.preventDefault();
+  await fetch(API + '/api/cookies', {method: 'DELETE'});
+  setCookieTag(false);
+  $('cookie-file').value = '';
+});
+
+/* ===== 自动获取 cookies ===== */
+$('cookie-auto').addEventListener('click', async e => {
+  e.preventDefault();
+  const link = $('cookie-auto');
+  const hint = $('cookie-hint');
+  const tag = $('cookie-tag');
+  if (link.dataset.busy === '1') return;
+  link.dataset.busy = '1';
+  link.textContent = '获取中…';
+  hint.textContent = '已弹出独立浏览器窗口，请在里面登录 YouTube（完成后自动导入）';
+  try {
+    await fetch(API + '/api/cookies/auto', {method: 'POST'});
+  } catch (err) {
+    link.dataset.busy = ''; link.textContent = '自动获取';
+    hint.textContent = '启动失败：' + err.message;
+    return;
+  }
+  const poll = setInterval(async () => {
+    try {
+      const d = await (await fetch(API + '/api/cookies/auto')).json();
+      if (d.status) hint.textContent = d.status;
+      if (!d.running) {
+        clearInterval(poll);
+        link.dataset.busy = ''; link.textContent = '自动获取';
+        if (d.cookies) {
+          setCookieTag(true);
+          hint.textContent = '已自动导入 cookie，可直接下载了';
+        } else {
+          tag.textContent = '获取失败'; tag.classList.remove('ok');
+          hint.textContent = '未获取到 cookie，可改用手动上传';
+        }
+      }
+    } catch (err) {
+      clearInterval(poll);
+      link.dataset.busy = ''; link.textContent = '自动获取';
+    }
+  }, 1500);
+});
+
+/* ===== 打开文件夹 ===== */
+$('btn-folder').addEventListener('click', openFolder);
+
+/* ===== 标签编辑 ===== */
+let tagTarget = null;      // 当前编辑的文件名（原样，已 decode）
+let tagCoverB64 = null;    // 新封面（base64 dataURL），null 表示不改
+
+const TG_FIELDS = ['title', 'artist', 'album', 'albumartist', 'date', 'genre', 'track'];
+
+function tagInput(id) { return $('tg-' + id); }
+
+async function openTags(encoded) {
+  const name = decodeURIComponent(encoded);
+  tagTarget = name;
+  tagCoverB64 = null;
+  $('tg-hint').textContent = name;
+  TG_FIELDS.forEach(f => tagInput(f).value = '');
+  $('tg-cover').value = '';
+  const tag = $('tg-cover-tag');
+  tag.textContent = '读取中';
+  tag.classList.remove('ok', 'bad');
+  $('tag-modal').classList.add('show');
+
+  const isWav = /\.wav$/i.test(name);
+  $('tg-cover-row').style.display = isWav ? 'none' : '';
+
+  try {
+    const d = await (await fetch(API + '/api/tags/' + encoded)).json();
+    if (!d.ok) throw new Error(d.error || '读取失败');
+    const t = d.tags || {};
+    TG_FIELDS.forEach(f => { tagInput(f).value = t[f] || ''; });
+    if (isWav) {
+      tag.textContent = 'WAV 不支持封面';
+    } else {
+      tag.textContent = t.has_cover ? ('有封面 ' + Math.round((t.cover_size || 0) / 1024) + ' KB') : '无封面';
+      tag.classList.toggle('ok', !!t.has_cover);
+    }
+  } catch (e) {
+    tag.textContent = '读取失败';
+    tag.classList.add('bad');
+  }
+}
+
+function closeTags() {
+  $('tag-modal').classList.remove('show');
+  tagTarget = null;
+  tagCoverB64 = null;
+}
+
+$('tag-close').addEventListener('click', closeTags);
+$('tag-cancel').addEventListener('click', closeTags);
+$('tag-modal').addEventListener('click', e => { if (e.target.id === 'tag-modal') closeTags(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('tag-modal').classList.contains('show')) closeTags();
+});
+
+$('tg-cover').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.size > 6 * 1024 * 1024) { alert('封面别超过 6MB'); return; }
+  const rd = new FileReader();
+  rd.onload = () => {
+    tagCoverB64 = rd.result;
+    const tag = $('tg-cover-tag');
+    tag.textContent = '新封面 ' + Math.round(f.size / 1024) + ' KB';
+    tag.classList.add('ok');
+  };
+  rd.readAsDataURL(f);
+});
+
+$('tg-cover-del').addEventListener('click', e => {
+  e.preventDefault();
+  tagCoverB64 = '';
+  const tag = $('tg-cover-tag');
+  tag.textContent = '保存后移除封面';
+  tag.classList.remove('ok');
+});
+
+$('tag-save').addEventListener('click', async () => {
+  if (!tagTarget) return;
+  const payload = {};
+  TG_FIELDS.forEach(f => { payload[f] = tagInput(f).value; });
+  if (tagCoverB64 !== null) payload.cover_base64 = tagCoverB64;
+
+  const btn = $('tag-save');
+  btn.disabled = true;
+  btn.textContent = '保存中';
+  try {
+    const d = await (await fetch(API + '/api/tags/' + encodeURIComponent(tagTarget), {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    })).json();
+    if (!d.ok) throw new Error(d.error || '保存失败');
+    closeTags();
+    loadFiles();
+  } catch (e) {
+    alert('保存失败：' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '保存';
+  }
+});
+
+/* ============ 拖拽分析 BPM / 调式 ============ */
+const AN_EXTS = ['mp3','wav','m4a','aac','flac','ogg','opus','wma','aiff','aif','mp4','webm'];
+let anBusy = false;
+
+function anIsAudio(name) {
+  const m = /\.([a-z0-9]+)$/i.exec(name || '');
+  return !!m && AN_EXTS.includes(m[1].toLowerCase());
+}
+
+function anFmtSize(b) {
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(0) + ' KB';
+  return (b / 1048576).toFixed(1) + ' MB';
+}
+
+function anShowWorking(name) {
+  $('drop-t1').textContent = '分析中…';
+  $('drop-t2').textContent = name;
+  $('drop').classList.add('busy');
+  const box = $('an-result');
+  box.classList.add('show');
+  box.innerHTML = '<div class="an-card"><div class="an-file">' + esc(name) + '</div>'
+    + '<div class="an-note">正在解码音频并计算节拍与调性，约 2-3 秒</div></div>';
+}
+
+function anRenderError(name, msg) {
+  const box = $('an-result');
+  box.classList.add('show');
+  box.innerHTML = '<div class="an-card">'
+    + '<div class="an-file">' + esc(name) + '</div>'
+    + '<div class="an-err">' + esc(msg) + '</div></div>';
+}
+
+function anRender(r) {
+  const bpm = r.bpm;
+  const key = r.key || '—';
+  const camelot = r.camelot || '';
+  const conf = r.confidence;
+  const cands = (r.bpm_candidates || []).filter(c => c && Math.abs(c - bpm) > 0.4);
+
+  // 调性置信度：KK 相关系数，>0.7 很稳，0.5-0.7 一般，<0.5 存疑
+  let keyNote = '';
+  if (typeof conf === 'number') {
+    if (conf >= 0.7) keyNote = '匹配度高';
+    else if (conf >= 0.5) keyNote = '匹配度中等';
+    else keyNote = '匹配度偏低，可能存在转调或无调性段落';
+  }
+
+  const candHtml = cands.length
+    ? '<div class="an-cands">'
+      + cands.map(c => '<span class="kv" title="点这里采用该值" onclick="anUseBpm(' + c + ')">' + c + ' BPM</span>').join('')
+      + '</div>'
+      : '';
+
+  const box = $('an-result');
+  box.classList.add('show');
+  box.innerHTML = `
+    <div class="an-card">
+      <div class="an-file" title="${esc(r.filename || '')}">${esc(r.filename || '')}</div>
+      <div class="an-grid">
+        <div class="an-cell">
+          <div class="an-lbl">BPM · 速度</div>
+          <div class="an-val" id="an-bpm">${bpm != null ? bpm : '—'}</div>
+          <div class="an-sub">每分钟拍数</div>
+        </div>
+        <div class="an-cell">
+          <div class="an-lbl">KEY · 调式</div>
+          <div class="an-val key">${esc(key)}</div>
+          <div class="an-sub">${camelot ? 'Camelot ' + camelot : '—'}</div>
+        </div>
+      </div>
+      ${candHtml}
+      <div class="an-note">
+        ${keyNote ? '调性' + keyNote + '（相关系数 ' + conf + '）　·　' : ''}
+        响度 ${r.loudness_db != null ? r.loudness_db + ' dB' : '—'}
+        · 分析 ${r.duration_analyzed || 0} 秒
+        ${cands.length ? '<br>其它可能的节拍已列在上方，点击可切换' : ''}
+      </div>
+    </div>`;
+}
+
+function anUseBpm(v) {
+  const el = $('an-bpm');
+  if (el) el.textContent = v;
+}
+
+async function anAnalyze(file) {
+  if (anBusy) return;
+  if (!anIsAudio(file.name)) {
+    anRenderError(file.name, '这不是音频文件，支持 ' + AN_EXTS.join(' / '));
+    return;
+  }
+  anBusy = true;
+  anShowWorking(file.name);
+  const fd = new FormData();
+  fd.append('file', file, file.name);
+  try {
+    const resp = await fetch(API + '/api/analyze-upload', {method: 'POST', body: fd});
+    const d = await resp.json();
+    if (!d.ok) throw new Error(d.error || '分析失败');
+    anRender(d.result);
+  } catch (e) {
+    anRenderError(file.name, '分析失败：' + e.message);
+  } finally {
+    anBusy = false;
+    $('drop').classList.remove('busy');
+    $('drop-t1').textContent = '拖音频到这里测 BPM';
+    $('drop-t2').textContent = '或点击选择文件 · MP3 / WAV / M4A / FLAC / OGG';
+    $('drop-file').value = '';
+  }
+}
+
+(function initDrop() {
+  const drop = $('drop'), input = $('drop-file');
+
+  drop.addEventListener('click', e => {
+    if (anBusy) return;
+    if (e.target === input) return;
+    input.click();
+  });
+
+  input.addEventListener('change', () => {
+    if (input.files && input.files[0]) anAnalyze(input.files[0]);
+  });
+
+  ['dragenter', 'dragover'].forEach(ev => {
+    drop.addEventListener(ev, e => {
+      e.preventDefault(); e.stopPropagation();
+      if (!anBusy) drop.classList.add('over');
+    });
+  });
+  ['dragleave', 'drop'].forEach(ev => {
+    drop.addEventListener(ev, e => {
+      e.preventDefault(); e.stopPropagation();
+      drop.classList.remove('over');
+    });
+  });
+  drop.addEventListener('drop', e => {
+    if (anBusy) return;
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) anAnalyze(f);
+  });
+
+  // 整页拖入也导到这个区域，避免浏览器直接打开音频文件
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => e.preventDefault());
+
+  // 探一下分析引擎版本
+  fetch(API + '/api/analyzer-status').then(r => r.json()).then(d => {
+    if (d.ok) $('an-engine').textContent = d.engine.toUpperCase() + ' ' + d.version;
+  }).catch(() => {});
+})();
+
+loadConfig();
+loadFiles();
+loadQueue();
+</script>
+</body>
+</html>
