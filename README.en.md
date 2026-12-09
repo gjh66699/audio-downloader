@@ -68,13 +68,33 @@ python upx_pack.py          # optional, reduces size
 
 The executable will be in `dist/` (or the output directory configured in the spec).
 
-To produce a Windows installer, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) and run:
+### Web-mode launcher (8 MB, recommended)
 
 ```bash
-ISCC.exe installer.iss
+pyinstaller --noconfirm --onefile --windowed \
+  --name "打开音频下载器" --icon app.ico launcher_gui.py
 ```
 
-The result is `installer_output/audio-downloader-setup-v1.0.0.exe`.
+Double-click the result: starts the service in the background and opens the browser.
+
+### Single-file installer
+
+`installer.py` is a lightweight self-contained installer (no Inno Setup / tkinter needed):
+
+```bash
+# 1) Zip the release directory into data.zip
+#    containing: 音频下载器.exe, _internal/, tools/, README.md
+# 2) Build the installer (data.zip gets embedded)
+pyinstaller --noconfirm --onefile --windowed \
+  --name "音频下载器_Setup" --add-data "data.zip;." installer.py
+```
+
+Installs to `%LOCALAPPDATA%\Programs\音频下载器` with no admin rights,
+creates desktop / Start-menu shortcuts, and writes the uninstall registry entry.
+Supports `--silent` for automated deployment.
+
+> `installer.iss` (Inno Setup script) is kept as an alternative:
+> `ISCC.exe installer.iss` once [Inno Setup](https://jrsoftware.org/isinfo.php) is installed.
 
 ## About cookies
 
@@ -88,16 +108,21 @@ YouTube occasionally triggers bot verification, which requires a signed-in sessi
 ## Project structure
 
 ```
-app.py              Web server and all API endpoints
-desktop.py          Native desktop window wrapper
-analyzer.py         BPM / key detection (Essentia primary + librosa fallback)
-get_cookies.py      Automatic cookie acquisition script
-tagger.py           ID3 tag reading/writing
-index.html          Frontend UI
-desktop.spec        PyInstaller build config
-installer.iss       Inno Setup installer script
-upx_pack.py         Binary size reduction script
-tools/essentia/     Official Essentia Windows binary (BPM/key analysis)
+app.py                  Web server and all API endpoints (entry, --open launches browser)
+desktop.py              Native desktop window wrapper
+launcher_gui.py         Web-mode launcher (8 MB, starts service + opens browser)
+analyzer.py             BPM / key detection (Essentia primary + librosa fallback)
+audio_downloader_mcp.py MCP Server (23 tools, annotated)
+cli.py                  CLI client (JSON output)
+get_cookies.py          Automatic cookie acquisition script
+tagger.py               ID3 tag reading/writing
+index.html              Frontend UI
+desktop.spec            PyInstaller build config (desktop build)
+installer.py            Self-contained installer wizard (single-file installer)
+installer.iss           Inno Setup script (alternative)
+upx_pack.py             Binary size reduction script
+tools/essentia/         Official Essentia Windows binary (BPM/key analysis)
+tools/ffmpeg/           ffmpeg + ffprobe (supply your own, see above)
 ```
 
 ## For AI Agents: MCP & CLI
