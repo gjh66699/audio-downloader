@@ -95,6 +95,8 @@ get_cookies.py          自动获取 cookies 脚本
 tagger.py               ID3 标签读写
 index.html              前端界面
 start.bat               源码启动脚本
+tools/mcp_install.py    通用 MCP 安装器（一条命令配到所有 agent）
+docs/MCP-配置适配.md     各家 agent 的 MCP 格式对照与手动示例
 tools/essentia/         Essentia 官方 Windows 二进制（BPM/调式分析）
 tools/ffmpeg/           ffmpeg + ffprobe（需自行放入，见下文）
 ```
@@ -143,15 +145,22 @@ agent 能据此判断哪些操作需要先跟用户确认。
 | `update_ytdlp` | 联网更新 yt-dlp |
 | `restart_service` | 重启服务，进行中的任务会中断 |
 
-配置（`~/.workbuddy/mcp.json` 或等价位置）：
+### 一条命令配到所有 agent
 
-```json
-"audio-downloader": {
-  "type": "stdio",
-  "command": "<python.exe 绝对路径>",
-  "args": ["<仓库目录>/audio_downloader_mcp.py"]
-}
+各家 agent 的 MCP 配置格式并不一致（根键 `mcpServers` / `servers`、
+stdio 写 `type:"stdio"` / `transport:"stdio"` / `type:"local"`，
+Codex 还用的是 TOML）。`tools/mcp_install.py` 用适配器表统一处理：
+
+```bash
+python tools/mcp_install.py list      # 看本机装了哪些 agent
+python tools/mcp_install.py add \
+    --name audio-downloader \
+    --command "<python.exe 绝对路径>" \
+    --args "<仓库目录>/audio_downloader_mcp.py"
 ```
+
+会自动备份、幂等写入，只改自己那一个 key。
+**各家格式对照表和手动配置示例见 [docs/MCP-配置适配.md](docs/MCP-配置适配.md)。**
 
 服务没起时会自动拉起，不需要手动开程序。
 

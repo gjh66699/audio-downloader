@@ -97,6 +97,8 @@ get_cookies.py          Automatic cookie acquisition script
 tagger.py               ID3 tag reading/writing
 index.html              Frontend UI
 start.bat               Source launch script
+tools/mcp_install.py    Universal MCP installer (one command for every agent)
+docs/MCP-配置适配.md      Agent MCP format matrix and manual examples
 tools/essentia/         Official Essentia Windows binary (BPM/key analysis)
 tools/ffmpeg/           ffmpeg + ffprobe (supply your own, see above)
 ```
@@ -145,15 +147,22 @@ so an agent knows which operations need user confirmation first.
 | `update_ytdlp` | Update yt-dlp over the network |
 | `restart_service` | Restart the service, in-flight tasks are interrupted |
 
-Config (e.g. `~/.workbuddy/mcp.json`):
+### Configure every agent with one command
 
-```json
-"audio-downloader": {
-  "type": "stdio",
-  "command": "<absolute path to python.exe>",
-  "args": ["<repo>/audio_downloader_mcp.py"]
-}
+Agent MCP config formats differ (root key `mcpServers` vs `servers`,
+stdio written as `type:"stdio"` / `transport:"stdio"` / `type:"local"`,
+Codex uses TOML). `tools/mcp_install.py` handles them via an adapter table:
+
+```bash
+python tools/mcp_install.py list      # which agents does this machine have
+python tools/mcp_install.py add \
+    --name audio-downloader \
+    --command "<absolute path to python.exe>" \
+    --args "<repo>/audio_downloader_mcp.py"
 ```
+
+Backs up before writing, idempotent, only touches its own key.
+**See [docs/MCP-配置适配.md](docs/MCP-配置适配.md) for the format matrix and manual examples.**
 
 The service is started automatically if it is not running.
 
