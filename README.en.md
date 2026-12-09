@@ -100,6 +100,93 @@ upx_pack.py         Binary size reduction script
 tools/essentia/     Official Essentia Windows binary (BPM/key analysis)
 ```
 
+## For AI Agents: MCP & CLI
+
+Besides the GUI, this tool can be driven directly by AI agents.
+
+### MCP Server (recommended)
+
+`audio_downloader_mcp.py` is a stdio MCP server exposing **23 tools**,
+covering everything the web UI can do. Every tool carries MCP annotations
+so an agent knows which operations need user confirmation first.
+
+**Read-only (11)**
+
+| Tool | Purpose |
+|---|---|
+| `parse_link` | Resolve link: title / duration / size / site, plus proxy availability |
+| `analyze_audio` | BPM / key / Camelot (accepts any local path) |
+| `list_library` | List downloaded files with BPM/key |
+| `get_tags` | Read ID3 tags |
+| `get_queue` / `get_task_status` | Download queue and task progress |
+| `service_status` | Service, engine, ffmpeg, yt-dlp version |
+| `detect_proxy` | Probe proxies and verify YouTube reachability |
+| `play_file` / `reveal_file` / `open_download_folder` | Play, locate file, open library folder |
+
+**Write (6)**
+
+| Tool | Purpose |
+|---|---|
+| `download_audio` | Download as MP3/WAV, waits for completion; supports clips, bitrate, manual proxy |
+| `download_batch` | Enqueue many links, serial (no concurrency) |
+| `export_file` | Copy a library file elsewhere |
+| `set_tags` | Write ID3 tags (only the fields you pass) |
+| `auto_cookies` / `upload_cookies` | Acquire / upload cookies |
+
+**Destructive (6 — confirm with the user first)**
+
+| Tool | Purpose |
+|---|---|
+| `delete_file` | Permanently delete a library file, unrecoverable |
+| `rename_file` | Rename, overwrites on collision |
+| `cancel_task` | Cancel a queued task |
+| `clear_cookies` | Clear cookies, re-login required afterwards |
+| `update_ytdlp` | Update yt-dlp over the network |
+| `restart_service` | Restart the service, in-flight tasks are interrupted |
+
+Config (e.g. `~/.workbuddy/mcp.json`):
+
+```json
+"audio-downloader": {
+  "type": "stdio",
+  "command": "<absolute path to python.exe>",
+  "args": ["<repo>/audio_downloader_mcp.py"]
+}
+```
+
+The service is started automatically if it is not running.
+
+### CLI
+
+```bash
+python cli.py status
+python cli.py info <url>
+python cli.py dl <url> --clip 0:10-0:40
+python cli.py analyze <file>
+python cli.py ls
+python cli.py cookies
+```
+
+All commands output JSON.
+
+## Note on ffmpeg / ffprobe
+
+The app needs **both** `ffmpeg` and `ffprobe`. Place them in `tools/ffmpeg/`:
+
+```
+tools/ffmpeg/ffmpeg.exe
+tools/ffmpeg/ffprobe.exe
+```
+
+imageio-ffmpeg only ships `ffmpeg` — **no `ffprobe`**. For YouTube's webm/opus
+audio, yt-dlp requires ffprobe to detect the source codec, otherwise it fails
+with `unable to obtain file audio codec with ffprobe`.
+
+Grab them from [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds/releases)
+(Windows LGPL build) and copy the two executables from `bin/`.
+
+> ffprobe is ~128 MB, above GitHub's single-file limit, so the repo does not include it.
+
 ## License
 
 The project code is released under the [MIT License](LICENSE).

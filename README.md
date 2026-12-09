@@ -100,6 +100,93 @@ upx_pack.py         体积压缩脚本
 tools/essentia/     Essentia 官方 Windows 二进制（BPM/调式分析）
 ```
 
+## 给 Agent 用：MCP 与命令行
+
+除了图形界面，这个工具也能被 AI Agent 直接调用。
+
+### MCP Server（推荐）
+
+`audio_downloader_mcp.py` 是一个 stdio MCP server，共 **23 个工具**，
+覆盖 web 界面的全部能力。每个工具都带 MCP annotations，
+agent 能据此判断哪些操作需要先跟用户确认。
+
+**只读（11 个，随便调）**
+
+| 工具 | 作用 |
+|---|---|
+| `parse_link` | 解析链接：标题/时长/大小/站点，附带代理可用性 |
+| `analyze_audio` | 分析 BPM / 调式 / Camelot（支持任意本地路径） |
+| `list_library` | 列出已下载文件及 BPM/调式 |
+| `get_tags` | 读 ID3 标签 |
+| `get_queue` / `get_task_status` | 下载队列与任务进度 |
+| `service_status` | 服务、引擎、ffmpeg、yt-dlp 版本 |
+| `detect_proxy` | 探测可用代理并验证能否连通 YouTube |
+| `play_file` / `reveal_file` / `open_download_folder` | 播放、定位文件、打开库目录 |
+
+**写入（6 个）**
+
+| 工具 | 作用 |
+|---|---|
+| `download_audio` | 下载为 MP3/WAV，内部等任务完成再返回；支持片段、码率、手动代理 |
+| `download_batch` | 批量入队，串行下载不并发 |
+| `export_file` | 把库内文件复制到指定位置 |
+| `set_tags` | 写 ID3 标签（只改传入的字段） |
+| `auto_cookies` / `upload_cookies` | 自动获取 / 手动上传 cookies |
+
+**破坏性（6 个，调用前应先跟用户确认）**
+
+| 工具 | 作用 |
+|---|---|
+| `delete_file` | 永久删除库内文件，不可恢复 |
+| `rename_file` | 重命名，同名会覆盖 |
+| `cancel_task` | 取消排队中的任务 |
+| `clear_cookies` | 清除 cookies，之后需重新登录 |
+| `update_ytdlp` | 联网更新 yt-dlp |
+| `restart_service` | 重启服务，进行中的任务会中断 |
+
+配置（`~/.workbuddy/mcp.json` 或等价位置）：
+
+```json
+"audio-downloader": {
+  "type": "stdio",
+  "command": "<python.exe 绝对路径>",
+  "args": ["<仓库目录>/audio_downloader_mcp.py"]
+}
+```
+
+服务没起时会自动拉起，不需要手动开程序。
+
+### 命令行
+
+```bash
+python cli.py status                 # 服务状态
+python cli.py info <url>             # 解析链接
+python cli.py dl <url> --clip 0:10-0:40
+python cli.py analyze <文件>         # 测 BPM + 调式
+python cli.py ls
+python cli.py cookies
+```
+
+全部输出 JSON，方便脚本或 Agent 解析。
+
+## 依赖说明补充：ffmpeg 与 ffprobe
+
+程序需要 **ffmpeg + ffprobe 两个程序**。`tools/ffmpeg/` 目录里应放：
+
+```
+tools/ffmpeg/ffmpeg.exe
+tools/ffmpeg/ffprobe.exe
+```
+
+为什么不直接用 imageio-ffmpeg：它只提供 ffmpeg，**不含 ffprobe**。
+处理 YouTube 的 webm/opus 音频时，yt-dlp 必须用 ffprobe 探测源编码，
+缺了会报 `unable to obtain file audio codec with ffprobe` 直接失败。
+
+获取方式：从 [BtbN/FFmpeg-Builds](https://github.com/BtbN/FFmpeg-Builds/releases)
+下载 Windows LGPL 构建，解压后把 `bin/` 下的两个 exe 拷进 `tools/ffmpeg/`。
+
+> 因为 ffprobe 单文件约 128MB，超过 GitHub 单文件限制，仓库不收录，需自行放入。
+
 ## 许可证
 
 本项目代码采用 [MIT License](LICENSE)。
