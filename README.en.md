@@ -17,9 +17,16 @@ No Python installation, no environment setup — just download the installer and
 
 ## Download & Install
 
-Grab `audio-downloader-setup-v1.0.0.exe` from [Releases](../../releases) and run it.
+Pick either from [Releases](../../releases):
 
-Launch from the Start menu or desktop shortcut after installation. To uninstall, use Settings → Apps.
+| Form | File | Notes |
+|---|---|---|
+| **Portable** (recommended) | `audio-downloader-1.0.1-portable.zip` | Unzip anywhere, run `音频下载器.exe`. Ships with ffprobe, YouTube works out of the box |
+| Installer | `audio-downloader-setup-v1.0.0.exe` | Older installer (v1.0.0), no ffprobe — YouTube may fail |
+
+> The v1.0.1 installer is not published: building it requires Inno Setup, which
+> cannot be installed in the current build environment. To build one yourself,
+> install [Inno Setup](https://jrsoftware.org/isinfo.php) then run `ISCC.exe installer.iss`.
 
 ## Run from source
 
