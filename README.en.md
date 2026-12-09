@@ -2,9 +2,9 @@
 
 English · [简体中文](README.md)
 
-A small Windows desktop tool that downloads audio from **Bilibili / NetEase Cloud Music / YouTube / Douyin**, automatically analyzes **BPM and musical key (Camelot)**, and writes ID3 tags. Built for DJ track selection and music library organization.
+A local web app that runs on your own machine and downloads audio from **Bilibili / NetEase Cloud Music / YouTube / Douyin**, automatically analyzes **BPM and musical key (Camelot)**, and writes ID3 tags. Built for DJ track selection and music library organization.
 
-No Python installation, no environment setup — just download the installer and double-click.
+Runs locally, driven from your browser — no desktop app, nothing to install.
 
 ## Features
 
@@ -15,16 +15,30 @@ No Python installation, no environment setup — just download the installer and
 - **Clip selection** — Drag the slider to pick a segment before downloading
 - **Automatic cookies** — Click "Auto" and sign in once; no browser extension needed. Manual upload is also supported.
 
-## Download & Install
+## Quick start
 
-Pick one from [Releases](../../releases):
+This is a **local web app**: the service runs on your own machine and you
+operate it through the browser. Nothing to install, no desktop program.
 
-| File | Notes |
-|---|---|
-| `audio-downloader-setup-v1.0.1.exe` | **Recommended**. Single-file installer (236 MB). Creates desktop / Start-menu shortcuts; uninstall via Settings → Apps |
-| `audio-downloader-portable-v1.0.1.zip` | Portable build — unzip anywhere and run `音频下载器.exe` |
+```bash
+pip install -r requirements.txt
+python app.py --open        # starts the service and opens the browser
+```
 
-Installs to `%LOCALAPPDATA%\Programs\音频下载器` — **no admin rights required**.
+Then visit `http://127.0.0.1:8000`.
+
+### Prefer double-click?
+
+Build an 8 MB launcher (not the full app — it only starts the service and
+opens the browser):
+
+```bash
+pyinstaller --noconfirm --onefile --windowed \
+  --name "打开音频下载器" --icon app.ico launcher_gui.py
+```
+
+Double-click it. If the service is already running it just opens the browser
+without starting a second instance.
 
 ## Run from source
 
@@ -39,18 +53,11 @@ python app.py
 
 Then open `http://127.0.0.1:8000` in a browser.
 
-Or launch the native desktop window:
-
-```bash
-python desktop.py
-```
-
 ### Dependencies
 
 | Package | Purpose |
 |---|---|
 | Flask + waitress | Local web server |
-| pywebview | Native desktop window |
 | yt-dlp | Multi-site parsing and downloading |
 | imageio-ffmpeg | Bundled FFmpeg |
 | librosa / numpy / scipy | Fallback analysis engine (used when Essentia is unavailable) |
@@ -58,43 +65,16 @@ python desktop.py
 | websocket-client | Browser communication for automatic cookies |
 | mutagen | ID3 tag reading/writing |
 
-## Build your own
+## Build the launcher
 
 ```bash
 pip install pyinstaller
-pyinstaller desktop.spec --noconfirm
-python upx_pack.py          # optional, reduces size
-```
-
-The executable will be in `dist/` (or the output directory configured in the spec).
-
-### Web-mode launcher (8 MB, recommended)
-
-```bash
 pyinstaller --noconfirm --onefile --windowed \
   --name "打开音频下载器" --icon app.ico launcher_gui.py
 ```
 
-Double-click the result: starts the service in the background and opens the browser.
-
-### Single-file installer
-
-`installer.py` is a lightweight self-contained installer (no Inno Setup / tkinter needed):
-
-```bash
-# 1) Zip the release directory into data.zip
-#    containing: 音频下载器.exe, _internal/, tools/, README.md
-# 2) Build the installer (data.zip gets embedded)
-pyinstaller --noconfirm --onefile --windowed \
-  --name "音频下载器_Setup" --add-data "data.zip;." installer.py
-```
-
-Installs to `%LOCALAPPDATA%\Programs\音频下载器` with no admin rights,
-creates desktop / Start-menu shortcuts, and writes the uninstall registry entry.
-Supports `--silent` for automated deployment.
-
-> `installer.iss` (Inno Setup script) is kept as an alternative:
-> `ISCC.exe installer.iss` once [Inno Setup](https://jrsoftware.org/isinfo.php) is installed.
+The result is in `dist/`. It only handles "start service + open browser" —
+the actual download/analysis logic lives in `app.py`, hence the ~8 MB size.
 
 ## About cookies
 
@@ -109,18 +89,14 @@ YouTube occasionally triggers bot verification, which requires a signed-in sessi
 
 ```
 app.py                  Web server and all API endpoints (entry, --open launches browser)
-desktop.py              Native desktop window wrapper
-launcher_gui.py         Web-mode launcher (8 MB, starts service + opens browser)
+launcher_gui.py         Double-click launcher (8 MB, starts service + opens browser)
 analyzer.py             BPM / key detection (Essentia primary + librosa fallback)
 audio_downloader_mcp.py MCP Server (23 tools, annotated)
 cli.py                  CLI client (JSON output)
 get_cookies.py          Automatic cookie acquisition script
 tagger.py               ID3 tag reading/writing
 index.html              Frontend UI
-desktop.spec            PyInstaller build config (desktop build)
-installer.py            Self-contained installer wizard (single-file installer)
-installer.iss           Inno Setup script (alternative)
-upx_pack.py             Binary size reduction script
+start.bat               Source launch script
 tools/essentia/         Official Essentia Windows binary (BPM/key analysis)
 tools/ffmpeg/           ffmpeg + ffprobe (supply your own, see above)
 ```
@@ -222,7 +198,6 @@ Bundled third-party components keep their own licenses:
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) — Unlicense
 - [FFmpeg](https://ffmpeg.org/) — LGPL/GPL (depending on build)
 - [librosa](https://librosa.org/) — ISC
-- [pywebview](https://pywebview.flowrl.com/) — BSD
 
 ## Credits
 

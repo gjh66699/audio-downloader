@@ -30,6 +30,11 @@ KEY_SECONDS = 60.0       # 调式用前 60 秒：实测比 40 秒置信度更高
 # 打包成 windowed exe 后父进程没有控制台，Windows 会给 ffmpeg 新建一个黑框
 # 闪一下 —— 这就是用户说的"怎么还调用终端"。
 _NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
+# 分析是纯 CPU 活，下载是 I/O 为主。把分析子进程降到「低于正常」优先级，
+# 让 Windows 调度器优先保证下载线程/网络，分析变慢一点没关系，
+# 但不至于和下载抢 CPU 抢到卡顿。
+_BELOW_NORMAL = 0x00004000 if sys.platform == "win32" else 0
+_LOW_PRIO = _NO_WINDOW | _BELOW_NORMAL
 
 # Krumhansl-Kessler 调性轮廓（1982 年实验数据，每个音级在调内的稳定感）
 KK_MAJOR = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09,
@@ -135,7 +140,7 @@ def _essentia_run(path: Path, ffmpeg: str, start: float, seg: float) -> dict | N
             cmd += ["-ss", f"{start:.2f}"]
         cmd += ["-t", f"{seg:.2f}", "-acodec", "pcm_s16le", "-ac", "1",
                 "-ar", str(ESSENTIA_SR), str(wav)]
-        r = subprocess.run(cmd, capture_output=True, creationflags=_NO_WINDOW)
+        r = subprocess.run(cmd, capture_output=True, creationflags=_LOW_PRIO)
         if r.returncode != 0 or not wav.exists():
             _ESSENTIA_ERR = "ffmpeg 截取失败: " + \
                 (r.stderr or b"").decode("utf-8", "ignore")[:150]
@@ -144,7 +149,7 @@ def _essentia_run(path: Path, ffmpeg: str, start: float, seg: float) -> dict | N
         args = [str(exe), str(wav), str(out_json)]
         if have_prof:
             args.append(str(prof_local))
-        r2 = subprocess.run(args, capture_output=True, creationflags=_NO_WINDOW,
+        r2 = subprocess.run(args, capture_output=True, creationflags=_LOW_PRIO,
                             timeout=180)
         if not out_json.exists():
             _ESSENTIA_ERR = (f"exe 未产出 json  returncode={r2.returncode} "
@@ -337,7 +342,7 @@ def _decode_ffmpeg(path: Path, ffmpeg: str, seconds: float | None) -> np.ndarray
         cmd += ["-t", str(seconds)]
     cmd += ["-i", str(path), "-f", "f32le", "-acodec", "pcm_f32le",
             "-ac", "1", "-ar", str(SR), "-"]
-    p = subprocess.run(cmd, capture_output=True, creationflags=_NO_WINDOW)
+    p = subprocess.run(cmd, capture_output=True, creationflags=_LOW_PRIO)
     if p.returncode != 0:
         raise RuntimeError((p.stderr or b"").decode("utf-8", "ignore")[:300]
                            or "ffmpeg 解码失败")

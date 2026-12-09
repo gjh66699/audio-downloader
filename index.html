@@ -107,6 +107,30 @@
     background: var(--sunset);
     flex-shrink: 0;
   }
+  /* 语言切换：两颗胶囊，选中的那个反色 */
+  .lang-switch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    margin-right: 6px;
+    border: 1px solid var(--pill-border);
+    border-radius: 9999px;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 0.6px;
+    text-transform: none;
+    line-height: 1;
+  }
+  .lang-switch:hover { border-color: var(--pill-border-h); }
+  .lang-opt {
+    padding: 4px 9px;
+    border-radius: 9999px;
+    color: var(--mute);
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+  .lang-opt.on { background: var(--ink); color: var(--on-primary); }
 
   /* ============ 容器 ============ */
   .shell {
@@ -267,6 +291,25 @@
     border-color: var(--ink);
   }
   .seg button:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+
+  /* 音质按钮：上面是「标准/高品质/极高」，下面是 kbps 小字 */
+  #seg-quality button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 4px 14px 5px;
+    line-height: 1.15;
+  }
+  #seg-quality .q-name { font-size: 13px; }
+  #seg-quality .q-k {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 9.5px;
+    letter-spacing: 0.3px;
+    opacity: 0.55;
+    font-variant-numeric: tabular-nums;
+  }
+  #seg-quality button.on .q-k { opacity: 0.75; }
 
   /* ============ 片段裁剪 ============ */
   #clip-row { margin-top: 16px; display: none; }
@@ -696,6 +739,68 @@
     padding-bottom: 16px;
     border-bottom: 1px solid var(--hairline);
   }
+  /* 下载目录：路径 + 更改按钮，靠右 */
+  .files-head .dir-wrap {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+  }
+  .files-head .dir {
+    font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 12px;
+    line-height: 16px;
+    letter-spacing: 1.2px;
+    color: var(--mute);
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dir-change {
+    font-size: 12px;
+    color: var(--accent);
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .dir-change:hover { text-decoration: underline; }
+  .dir-change.busy { color: var(--mute); pointer-events: none; }
+
+  /* ============ 轻提示 toast ============ */
+  #toast-wrap {
+    position: fixed;
+    left: 50%;
+    bottom: 28px;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    z-index: 9999;
+    pointer-events: none;
+  }
+  .toast {
+    background: var(--ink);
+    color: var(--on-primary);
+    padding: 10px 18px;
+    border-radius: 9999px;
+    font-size: 13px;
+    line-height: 18px;
+    max-width: 76vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    animation: toastIn 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+  .toast.err { background: #e5484d; color: #fff; }
+  .toast.ok { background: #1c7f4a; color: #fff; }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
   .files-head .t {
     font-size: 32px;
     line-height: 36px;
@@ -1107,9 +1212,15 @@
       <span class="mark" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="currentColor"/><circle cx="16.5" cy="16" r="2.5" fill="currentColor"/></svg>
       </span>
-      <span class="brand-name">音频下载器</span>
+      <span class="brand-name" data-i18n="brand">音频下载器</span>
     </div>
-    <div class="nav-right"><span class="dot"></span>local instance</div>
+    <div class="nav-right">
+      <button class="lang-switch" id="lang-switch" title="Switch language / 切换语言">
+        <span class="lang-opt" data-lang="zh">中文</span>
+        <span class="lang-opt" data-lang="en">EN</span>
+      </button>
+      <span class="dot"></span><span data-i18n="nav.local">local instance</span>
+    </div>
   </div>
 </nav>
 
@@ -1117,8 +1228,8 @@
 
   <section class="hero">
     <div class="eyebrow">AUDIO EXTRACTION</div>
-    <h1>链接进，MP3 出。</h1>
-    <p class="lead">把 YouTube、B站、网易云、抖音的链接，存成本机的一份音频文件。</p>
+    <h1 data-i18n="hero.title">链接进，MP3 出。</h1>
+    <p class="lead" data-i18n="hero.lead">把 YouTube、B站、网易云、抖音的链接，存成本机的一份音频文件。</p>
   </section>
 
   <div class="grid">
@@ -1132,7 +1243,7 @@
 
       <label class="f" for="url">URL</label>
       <textarea id="url" rows="2" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false"></textarea>
-      <div class="hint">一行一个链接，可一次贴多个排队下载</div>
+      <div class="hint" data-i18n="hint.multi">一行一个链接，可一次贴多个排队下载</div>
 
       <div id="info-loading"><div class="spinner"></div><span>PARSING</span></div>
       <div id="info-box"></div>
@@ -1149,9 +1260,9 @@
         <div>
           <label class="f">BITRATE</label>
           <div class="seg" id="seg-quality">
-            <button data-v="128">128k</button>
-            <button data-v="192" class="on">192k</button>
-            <button data-v="320">320k</button>
+            <button data-v="128"><span class="q-name" data-i18n="quality.128.name">标准</span><span class="q-k">128 kbps</span></button>
+            <button data-v="192" class="on"><span class="q-name" data-i18n="quality.192.name">高品质</span><span class="q-k">192 kbps</span></button>
+            <button data-v="320"><span class="q-name" data-i18n="quality.320.name">极高</span><span class="q-k">320 kbps</span></button>
           </div>
         </div>
       </div>
@@ -1160,8 +1271,8 @@
         <div>
           <label class="f">RANGE</label>
           <div class="seg" id="seg-scope">
-            <button data-v="full" class="on">完整</button>
-            <button data-v="clip">裁剪片段</button>
+            <button data-v="full" class="on" data-i18n="range.full">完整</button>
+            <button data-v="clip" data-i18n="range.clip">裁剪片段</button>
           </div>
         </div>
       </div>
@@ -1170,7 +1281,7 @@
         <div class="clip-inputs">
           <input type="text" id="clip-start" placeholder="0:00" maxlength="12" inputmode="numeric" autocomplete="off">
           <span class="clip-dash">—</span>
-          <input type="text" id="clip-end" placeholder="结尾" maxlength="12" inputmode="numeric" autocomplete="off">
+          <input type="text" id="clip-end" data-i18n-ph="clip.end" placeholder="结尾" maxlength="12" inputmode="numeric" autocomplete="off">
         </div>
         <div class="slider" id="clip-slider" style="display:none">
           <div class="slider-bg"></div>
@@ -1180,7 +1291,7 @@
         </div>
         <div class="clip-meta">
           <span id="clip-dur"></span>
-          <span id="clip-hint">拖动滑块或直接输入时间</span>
+          <span id="clip-hint" data-i18n="clip.hint">拖动滑块或直接输入时间</span>
         </div>
       </div>
 
@@ -1188,23 +1299,23 @@
         <label class="f" for="cookie-file">COOKIES</label>
         <label class="file-label" for="cookie-file">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4L7 9M12 4l5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-          <span id="cookie-file-name">选择文件</span>
+          <span id="cookie-file-name" data-i18n="cookie.choose">选择文件</span>
         </label>
         <input type="file" id="cookie-file" accept=".txt,text/plain">
         <span class="tag" id="cookie-tag">未加载</span>
-        <a href="#" id="cookie-auto" style="font-size:12px;color:var(--accent);text-decoration:none;margin-left:6px">自动获取</a>
-        <a href="#" id="cookie-del" style="font-size:12px;color:var(--mute);text-decoration:none;display:none">移除</a>
+        <a href="#" id="cookie-auto" data-i18n="cookie.auto" style="font-size:12px;color:var(--accent);text-decoration:none;margin-left:6px">自动获取</a>
+        <a href="#" id="cookie-del" data-i18n="cookie.remove" style="font-size:12px;color:var(--mute);text-decoration:none;display:none">移除</a>
       </div>
-      <div class="hint" id="cookie-hint">遇机器人验证时，点「自动获取」登录一次即可；或手动上传 cookies.txt</div>
+      <div class="hint" id="cookie-hint" data-i18n="cookie.hint">遇机器人验证时，点「自动获取」登录一次即可；或手动上传 cookies.txt</div>
 
       <div class="btn-row">
         <button class="btn-primary" id="btn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M12 15l-4-4M12 15l4-4"/><path d="M4 19h16"/></svg>
-          开始下载
+          <span data-i18n="btn.download">开始下载</span>
         </button>
-        <button class="btn-ghost" id="btn-folder" title="打开 downloads 文件夹">
+        <button class="btn-ghost" id="btn-folder" data-i18n-title="btn.folder.title" title="打开 downloads 文件夹">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
-          文件夹
+          <span data-i18n="btn.folder">文件夹</span>
         </button>
       </div>
 
@@ -1212,16 +1323,16 @@
         <span class="tag" id="env-tag">检测中</span>
         <span class="tag" id="proxy-tag">检测中</span>
         <span class="spacer"></span>
-        <a href="#" id="redetect">重新检测</a>
+        <a href="#" id="redetect" data-i18n="link.redetect">重新检测</a>
         <span class="sep">/</span>
-        <a href="#" id="btn-update">更新 yt-dlp</a>
-        <a href="#" id="btn-restart" style="display:none">重启服务</a>
+        <a href="#" id="btn-update" data-i18n="link.update">更新 yt-dlp</a>
+        <a href="#" id="btn-restart" data-i18n="link.restart" style="display:none">重启服务</a>
       </div>
 
       <div id="pbox">
         <div class="bar-bg"><div class="bar" id="bar"></div></div>
         <div class="meta">
-          <span id="stext">准备中</span>
+          <span id="stext" data-i18n="status.ready">准备中</span>
           <span id="smeta"></span>
         </div>
         <div id="title"></div>
@@ -1238,16 +1349,16 @@
         <span class="card-hint" id="an-engine">LIBROSA</span>
       </div>
 
-      <div class="card-title">测 BPM 与调式</div>
-      <p class="card-desc">拖入或选一个音频，算出它的<strong>速度（BPM）</strong>、<strong>调性（Key）</strong>和 Camelot 编号，DJ 对拍、和声混音都用得上。</p>
+      <div class="card-title" data-i18n="bpm.title">测 BPM 与调式</div>
+      <p class="card-desc"><span data-i18n="bpm.desc.a">拖入或选一个音频，算出它的</span><strong data-i18n="bpm.desc.b">速度（BPM）</strong><span data-i18n="bpm.desc.c">、</span><strong data-i18n="bpm.desc.d">调性（Key）</strong><span data-i18n="bpm.desc.e">和 Camelot 编号，DJ 对拍、和声混音都用得上。</span></p>
 
       <div class="drop" id="drop">
         <input type="file" id="drop-file" accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus,.wma,.aiff,.aif">
         <span class="drop-ico">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4L7 9M12 4l5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
         </span>
-        <div class="drop-t1" id="drop-t1">拖音频到这里测 BPM</div>
-        <div class="drop-t2" id="drop-t2">或点击选择文件 · MP3 / WAV / M4A / FLAC / OGG</div>
+        <div class="drop-t1" id="drop-t1" data-i18n="bpm.drop1">拖音频到这里测 BPM</div>
+        <div class="drop-t2" id="drop-t2" data-i18n="bpm.drop2">或点击选择文件 · MP3 / WAV / M4A / FLAC / OGG</div>
       </div>
 
       <div id="an-result"></div>
@@ -1256,8 +1367,11 @@
     <!-- 下方：已保存 -->
     <div class="card">
       <div class="files-head">
-        <div class="t">已保存<span class="count" id="file-count"></span></div>
-        <div class="dir" id="dirpath"></div>
+        <div class="t"><span data-i18n="files.title">已保存</span><span class="count" id="file-count"></span></div>
+        <div class="dir-wrap">
+          <div class="dir" id="dirpath"></div>
+          <a class="dir-change" id="btn-changedir" data-i18n="files.change">更改</a>
+        </div>
       </div>
       <div id="queue-box"></div>
       <div id="files"></div>
@@ -1266,8 +1380,8 @@
   </div>
 
   <div class="foot">
-    <span>本地个人使用 · 文件在 downloads 目录</span>
-    <span class="kbd">MP3 自动嵌入封面与曲目信息</span>
+    <span data-i18n="foot.left">本地个人使用 · 文件在 downloads 目录</span>
+    <span class="kbd" data-i18n="foot.right">MP3 自动嵌入封面与曲目信息</span>
   </div>
 </div>
 
@@ -1275,8 +1389,8 @@
 <div class="modal" id="tag-modal">
   <div class="modal-card">
     <div class="modal-head">
-      <span class="modal-title">编辑标签</span>
-      <button class="modal-x" id="tag-close" aria-label="关闭">×</button>
+      <span class="modal-title" data-i18n="modal.title">编辑标签</span>
+      <button class="modal-x" id="tag-close" data-i18n-title="modal.close" aria-label="关闭">×</button>
     </div>
     <div class="modal-body">
       <div class="fg"><label class="f" for="tg-title">TITLE</label><input type="text" id="tg-title"></div>
@@ -1292,19 +1406,19 @@
       </div>
       <div class="fg" id="tg-cover-row"><label class="f">COVER</label>
         <div class="cover-line">
-          <span class="tag" id="tg-cover-tag">无封面</span>
+          <span class="tag" id="tg-cover-tag" data-i18n="modal.nocover">无封面</span>
           <label class="file-label" for="tg-cover">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M12 4L7 9M12 4l5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-            换封面
+            <span data-i18n="modal.changecover">换封面</span>
           </label>
           <input type="file" id="tg-cover" accept="image/*">
-          <a href="#" id="tg-cover-del" style="font-size:12px;color:var(--mute);text-decoration:none">移除</a>
+          <a href="#" id="tg-cover-del" data-i18n="cookie.remove" style="font-size:12px;color:var(--mute);text-decoration:none">移除</a>
         </div>
       </div>
       <div class="modal-foot">
         <span class="modal-hint" id="tg-hint"></span>
-        <button class="btn-ghost" id="tag-cancel">取消</button>
-        <button class="btn-primary" id="tag-save" style="flex:0 0 auto;padding:9px 22px">保存</button>
+        <button class="btn-ghost" id="tag-cancel" data-i18n="modal.cancel">取消</button>
+        <button class="btn-primary" id="tag-save" data-i18n="modal.save" style="flex:0 0 auto;padding:9px 22px">保存</button>
       </div>
     </div>
   </div>
@@ -1321,7 +1435,378 @@ let curDuration = '';
 let lastInfoUrl = '';
 let infoTimer = null, infoLoading = false;
 
-/* ===== 内联图标 ===== */
+/* ===== 多语言 =====
+   所有用户可见文案都走 t()，切换语言时重刷 [data-i18n] 与动态区域。
+   中文用「全中文」，英文用「全英文」，不混排。 */
+const I18N = {
+  zh: {
+    'brand': '音频下载器',
+    'bpm.desc.a': '拖入或选一个音频，算出它的',
+    'bpm.desc.b': '速度（BPM）',
+    'bpm.desc.c': '、',
+    'bpm.desc.d': '调性（Key）',
+    'bpm.desc.e': '和 Camelot 编号，DJ 对拍、和声混音都用得上。',
+    'nav.local': '本地实例',
+    'hero.title': '链接进，MP3 出。',
+    'hero.lead': '把 YouTube、B站、网易云、抖音的链接，存成本机的一份音频文件。',
+    'hint.multi': '一行一个链接，可一次贴多个排队下载',
+    'quality.128.name': '标准',
+    'quality.192.name': '高品质',
+    'quality.320.name': '极高',
+    'range.full': '完整',
+    'range.clip': '裁剪片段',
+    'clip.end': '结尾',
+    'clip.hint': '拖动滑块或直接输入时间',
+    'clip.selected': '已选 {0}',
+    'clip.duration': '时长 {0}',
+    'cookie.choose': '选择文件',
+    'cookie.replace': '更换文件',
+    'cookie.notloaded': '未加载',
+    'cookie.auto': '自动获取',
+    'cookie.remove': '移除',
+    'cookie.hint': '遇机器人验证时，点「自动获取」登录一次即可；或手动上传 cookies.txt',
+    'btn.download': '开始下载',
+    'btn.folder': '文件夹',
+    'btn.folder.title': '打开 downloads 文件夹',
+    'tag.detecting': '检测中',
+    'tag.detecting2': '正在检测',
+    'link.redetect': '重新检测',
+    'link.update': '更新 yt-dlp',
+    'link.restart': '重启服务',
+    'status.ready': '准备中',
+    'bpm.title': '测 BPM 与调式',
+    'bpm.desc': '拖入或选一个音频，算出它的速度（BPM）、调性（Key）和 Camelot 编号，DJ 对拍、和声混音都用得上。',
+    'bpm.desc.strong1': '速度（BPM）',
+    'bpm.desc.strong2': '调性（Key）',
+    'bpm.drop1': '拖音频到这里测 BPM',
+    'bpm.drop2': '或点击选择文件 · MP3 / WAV / M4A / FLAC / OGG',
+    'bpm.analyzing': '分析中…',
+    'bpm.decoding': '正在解码音频并计算节拍与调性，约 2-3 秒',
+    'bpm.beats': 'BPM · 速度',
+    'bpm.bpm.sub': '每分钟拍数',
+    'bpm.key': 'KEY · 调式',
+    'bpm.match.high': '匹配度高',
+    'bpm.match.mid': '匹配度中等',
+    'bpm.match.low': '匹配度偏低，可能存在转调或无调性段落',
+    'bpm.cands': '其它可能的节拍已列在上方，点击可切换',
+    'bpm.confidence': '调性{0}（相关系数 {1}）　·　',
+    'bpm.loudness': '响度 {0}',
+    'bpm.analyzed': '分析 {0} 秒',
+    'files.title': '已保存',
+    'files.change': '更改',
+    'dir.choosing': '选择中…',
+    'files.empty1': '还没有文件',
+    'files.empty2': '粘贴链接，下载完成会出现在这里',
+    'files.bpm': '测 BPM / KEY',
+    'files.play': '试听',
+    'files.reveal': '在文件夹中显示',
+    'files.tags': '编辑标签',
+    'files.delete': '删除',
+    'files.fail.bpm': '分析失败',
+    'foot.left': '本地个人使用 · 文件在 downloads 目录',
+    'foot.right': 'MP3 自动嵌入封面与曲目信息',
+    'modal.title': '编辑标签',
+    'modal.close': '关闭',
+    'modal.cover': '封面',
+    'modal.nocover': '无封面',
+    'modal.changecover': '换封面',
+    'modal.cancel': '取消',
+    'modal.save': '保存',
+    'modal.saving': '保存中',
+    'st.queueing': '加入队列',
+    'files.bpm.tip': '点这里分析 BPM 与调式',
+    'tag.reading': '读取中',
+    'err.save': '保存失败',
+    'bpm.use': '点这里采用该值',
+    'st.queued': '排队中',
+    'st.parsing': '解析链接',
+    'st.downloading': '下载中',
+    'st.converting': '转换音频',
+    'st.analyzing': '分析中',
+    'st.retrying': '重试中',
+    'st.done': '完成',
+    'st.error': '失败',
+    'st.canceled': '已取消',
+    'st.waiting': '等待中',
+    'st.submitting': '提交中',
+    'st.submitfail': '提交失败',
+    'st.requestfail': '请求失败',
+    'st.queuedn': '已加入队列 {0} 个',
+    'st.skipped': '跳过 {0} 条无效链接',
+    'st.unable': '无法开始',
+    'st.cancel': '取消',
+    'st.eta': '剩余 {0}',
+    'st.segment': '片段 {0}',
+    'st.proxy': '代理 {0}',
+    'st.proxysrc': '（{0}）',
+    'st.keynote': '调式 {0}',
+    'toast.done': '下载完成：{0}',
+    'toast.done.noname': '下载完成',
+    'toast.err': '下载失败：{0}',
+    'toast.dir': '下载目录已改为 {0}',
+    'toast.dirfail': '更改目录失败：{0}',
+    'err.nolink': '没有可用的链接（需以 http(s):// 开头）',
+    'err.clipfmt': '片段时间格式不正确，支持 90 / 1:30 / 1:02:03',
+    'err.cliporder': '片段起始时间需早于结束时间',
+    'err.batchclip': '批量下载不支持片段裁剪，请切回「完整」或一次只下一个',
+    'err.bot': '触发了机器人验证，请上传 cookies.txt 后重试',
+    'err.bot2': '触发了机器人验证。请上传 cookies.txt（浏览器装 Get cookies.txt LOCALLY 扩展，在 youtube.com 导出后上传），或稍后重试',
+    'err.unknown': '未知错误',
+    'err.openfolder': '打开失败',
+    'err.openfolder2': '打开失败：{0}',
+    'err.play': '无法播放（浏览器不支持该格式）',
+    'err.play2': '播放失败：{0}',
+    'err.noext': '这不是音频文件，支持 {0}',
+    'err.analyzefail': '分析失败：{0}',
+    'err.coverbig': '封面别超过 6MB',
+    'err.cancel': '取消失败',
+    'err.readfail': '读取失败',
+    'err.savefail': '保存失败：{0}',
+    'err.uploadfail': '上传失败',
+    'err.cookiefail': '获取失败',
+    'err.cookiehint': '未获取到 cookie，可改用手动上传',
+    'err.cookiestart': '启动失败：{0}',
+    'err.choosecancel': '没有选择目录',
+    'err.proxydetect': '代理检测失败',
+    'err.ffmpeg': '缺少 ffmpeg',
+    'err.noproxy': '无可用代理',
+    'cookie.uploading': '上传中',
+    'cookie.getting': '获取中…',
+    'cookie.waitlogin': '已弹出独立浏览器窗口，请在里面登录 YouTube（完成后自动导入）',
+    'cookie.imported': '已自动导入 cookie，可直接下载了',
+    'cookie.loaded': '已加载',
+    'cookie.savefail': '读取失败',
+    'cookie.nocover.wav': 'WAV 不支持封面',
+    'cookie.cover': '有封面 {0} KB',
+    'cookie.newcover': '新封面 {0} KB',
+    'cookie.coverwillremove': '保存后移除封面',
+    'update.confirm': '更新 yt-dlp 到最新版？下载失效时先点这个。更新后需重启生效。',
+    'update.doing': '更新中',
+    'update.done': '已更新',
+    'update.fail': '更新失败',
+    'update.restart': 'yt-dlp 已更新，重启后生效',
+    'restart.doing': '重启中',
+    'deleting.confirm': '确定删除 {0} ?',
+    'playlist': '播放列表',
+    'playlist.n': '{0} 个视频',
+    'live': '直播',
+    'analyzing.short': '分析中…',
+    'cover.none': '无封面',
+    'meta.bpm': 'BPM {0}',
+    'en.only': '英文'
+  },
+  en: {
+    'brand': 'Audio Downloader',
+    'bpm.desc.a': 'Drop or pick an audio file to get its ',
+    'bpm.desc.b': 'tempo (BPM)',
+    'bpm.desc.c': ', ',
+    'bpm.desc.d': 'key',
+    'bpm.desc.e': ' and Camelot code — handy for DJ beatmatching and harmonic mixing.',
+    'nav.local': 'local instance',
+    'hero.title': 'Link in, MP3 out.',
+    'hero.lead': 'Turn a YouTube, Bilibili, NetEase or Douyin link into a local audio file.',
+    'hint.multi': 'One link per line — paste several to queue them',
+    'quality.128.name': 'Standard',
+    'quality.192.name': 'High',
+    'quality.320.name': 'Very high',
+    'range.full': 'Full',
+    'range.clip': 'Clip',
+    'clip.end': 'End',
+    'clip.hint': 'Drag the handles or type a time',
+    'clip.selected': '{0} selected',
+    'clip.duration': 'Duration {0}',
+    'cookie.choose': 'Choose file',
+    'cookie.replace': 'Change file',
+    'cookie.notloaded': 'Not loaded',
+    'cookie.auto': 'Auto',
+    'cookie.remove': 'Remove',
+    'cookie.hint': 'If a bot check appears, click Auto and sign in once — or upload cookies.txt manually',
+    'btn.download': 'Download',
+    'btn.folder': 'Folder',
+    'btn.folder.title': 'Open the downloads folder',
+    'tag.detecting': 'Checking',
+    'tag.detecting2': 'Checking',
+    'link.redetect': 'Re-check',
+    'link.update': 'Update yt-dlp',
+    'link.restart': 'Restart',
+    'status.ready': 'Ready',
+    'bpm.title': 'Analyze BPM & key',
+    'bpm.desc': 'Drop or pick an audio file to get its tempo (BPM), key and Camelot code — handy for DJ beatmatching and harmonic mixing.',
+    'bpm.desc.strong1': 'tempo (BPM)',
+    'bpm.desc.strong2': 'key',
+    'bpm.drop1': 'Drop audio here to analyze',
+    'bpm.drop2': 'or click to choose · MP3 / WAV / M4A / FLAC / OGG',
+    'bpm.analyzing': 'Analyzing…',
+    'bpm.decoding': 'Decoding and computing tempo and key — about 2-3 seconds',
+    'bpm.beats': 'BPM · Tempo',
+    'bpm.bpm.sub': 'Beats per minute',
+    'bpm.key': 'KEY · Musical key',
+    'bpm.match.high': 'high confidence',
+    'bpm.match.mid': 'medium confidence',
+    'bpm.match.low': 'low confidence — possible key change or non-tonal passage',
+    'bpm.cands': 'Other candidates are listed above — click to switch',
+    'bpm.confidence': 'key {0} (correlation {1})　·　',
+    'bpm.loudness': 'loudness {0}',
+    'bpm.analyzed': 'analyzed {0}s',
+    'files.title': 'Saved',
+    'files.change': 'Change',
+    'dir.choosing': 'Choosing…',
+    'files.empty1': 'No files yet',
+    'files.empty2': 'Paste a link — finished downloads show up here',
+    'files.bpm': 'Measure BPM / KEY',
+    'files.play': 'Preview',
+    'files.reveal': 'Show in folder',
+    'files.tags': 'Edit tags',
+    'files.delete': 'Delete',
+    'files.fail.bpm': 'Analysis failed',
+    'foot.left': 'Local personal use · files live in the downloads folder',
+    'foot.right': 'MP3 embeds cover art and track info automatically',
+    'modal.title': 'Edit tags',
+    'modal.close': 'Close',
+    'modal.cover': 'Cover',
+    'modal.nocover': 'No cover',
+    'modal.changecover': 'Change cover',
+    'modal.cancel': 'Cancel',
+    'modal.save': 'Save',
+    'modal.saving': 'Saving',
+    'st.queueing': 'Queued',
+    'files.bpm.tip': 'Click to analyze BPM and key',
+    'tag.reading': 'Reading',
+    'err.save': 'Save failed',
+    'bpm.use': 'Click to use this value',
+    'st.queued': 'Queued',
+    'st.parsing': 'Resolving',
+    'st.downloading': 'Downloading',
+    'st.converting': 'Converting',
+    'st.analyzing': 'Analyzing',
+    'st.retrying': 'Retrying',
+    'st.done': 'Done',
+    'st.error': 'Failed',
+    'st.canceled': 'Cancelled',
+    'st.waiting': 'Waiting',
+    'st.submitting': 'Submitting',
+    'st.submitfail': 'Submit failed',
+    'st.requestfail': 'Request failed',
+    'st.queuedn': '{0} queued',
+    'st.skipped': '{0} invalid links skipped',
+    'st.unable': 'Cannot start',
+    'st.cancel': 'Cancel',
+    'st.eta': '{0} left',
+    'st.segment': 'Clip {0}',
+    'st.proxy': 'Proxy {0}',
+    'st.proxysrc': ' ({0})',
+    'st.keynote': 'key {0}',
+    'toast.done': 'Done: {0}',
+    'toast.done.noname': 'Download finished',
+    'toast.err': 'Failed: {0}',
+    'toast.dir': 'Download folder changed to {0}',
+    'toast.dirfail': 'Could not change folder: {0}',
+    'err.nolink': 'No usable link (must start with http(s)://)',
+    'err.clipfmt': 'Invalid clip time — use 90 / 1:30 / 1:02:03',
+    'err.cliporder': 'Clip start must be earlier than the end',
+    'err.batchclip': 'Batch download does not support clipping — switch back to Full or download one at a time',
+    'err.bot': 'Bot check triggered — upload cookies.txt and retry',
+    'err.bot2': 'Bot check triggered. Upload cookies.txt (export from youtube.com with the Get cookies.txt LOCALLY extension) or try again later',
+    'err.unknown': 'Unknown error',
+    'err.openfolder': 'Could not open',
+    'err.openfolder2': 'Could not open: {0}',
+    'err.play': 'Cannot play (format not supported by this browser)',
+    'err.play2': 'Playback failed: {0}',
+    'err.noext': 'Not an audio file — supported: {0}',
+    'err.analyzefail': 'Analysis failed: {0}',
+    'err.coverbig': 'Cover must be under 6MB',
+    'err.cancel': 'Cancel failed',
+    'err.readfail': 'Read failed',
+    'err.savefail': 'Save failed: {0}',
+    'err.uploadfail': 'Upload failed',
+    'err.cookiefail': 'Failed',
+    'err.cookiehint': 'No cookie captured — try uploading manually',
+    'err.cookiestart': 'Could not start: {0}',
+    'err.choosecancel': 'No folder chosen',
+    'err.proxydetect': 'Proxy check failed',
+    'err.ffmpeg': 'ffmpeg missing',
+    'err.noproxy': 'No proxy available',
+    'cookie.uploading': 'Uploading',
+    'cookie.getting': 'Starting…',
+    'cookie.waitlogin': 'A separate browser window is open — sign in to YouTube there (it imports automatically)',
+    'cookie.imported': 'Cookie imported — you can download now',
+    'cookie.loaded': 'Loaded',
+    'cookie.savefail': 'Read failed',
+    'cookie.nocover.wav': 'WAV has no cover',
+    'cookie.cover': 'Cover {0} KB',
+    'cookie.newcover': 'New cover {0} KB',
+    'cookie.coverwillremove': 'Cover will be removed on save',
+    'update.confirm': 'Update yt-dlp to the latest version? Use this when downloads break. Restart afterwards.',
+    'update.doing': 'Updating',
+    'update.done': 'Updated',
+    'update.fail': 'Update failed',
+    'update.restart': 'yt-dlp updated — restart to apply',
+    'restart.doing': 'Restarting',
+    'deleting.confirm': 'Delete {0}?',
+    'playlist': 'Playlist',
+    'playlist.n': '{0} videos',
+    'live': 'LIVE',
+    'analyzing.short': 'Analyzing…',
+    'cover.none': 'No cover',
+    'meta.bpm': 'BPM {0}',
+    'en.only': 'English'
+  }
+};
+
+let LANG = 'zh';
+/* 翻译函数用大写 T，避免和各处的局部变量 t（task / tag 元素）冲突 */
+function T(key, ...args) {
+  const pack = I18N[LANG] || I18N.zh;
+  let s = pack[key];
+  if (s == null) s = I18N.zh[key];
+  if (s == null) return key;
+  args.forEach((a, i) => { s = s.split('{' + i + '}').join(String(a)); });
+  return s;
+}
+
+function applyLang(lang) {
+  LANG = lang;
+  try { localStorage.setItem('adl.lang', lang); } catch (e) {}
+  document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.dataset.i18n;
+    el.textContent = T(k);
+  });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    el.placeholder = T(el.dataset.i18nPh);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => {
+    el.title = T(el.dataset.i18nTitle);
+  });
+  document.querySelectorAll('.lang-opt').forEach(el => {
+    el.classList.toggle('on', el.dataset.lang === lang);
+  });
+  // 动态区域按新语言重画
+  try { loadFiles(); } catch (e) {}
+  try { loadQueue(); } catch (e) {}
+  try { if (anState.file) anRender(anState.result); } catch (e) {}
+  try { renderEnvTag(); } catch (e) {}
+  try { renderProxyTag(); } catch (e) {}
+  try { renderCookieTag(); } catch (e) {}
+}
+
+/* ===== 轻提示 ===== */
+function toast(message, kind) {
+  const wrap = document.getElementById('toast-wrap');
+  if (!wrap) return;
+  const el = document.createElement('div');
+  el.className = 'toast' + (kind ? ' ' + kind : '');
+  el.textContent = message;
+  wrap.appendChild(el);
+  const life = kind === 'err' ? 5200 : 4500;
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-4px)';
+    setTimeout(() => el.remove(), 320);
+  }, life);
+}
+
+
 const ICON = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>',
   lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
@@ -1404,9 +1889,9 @@ function updateSliderUI() {
   $('handle-start').style.left = lp(start);
   $('handle-end').style.left = lp(end);
   $('handle-start').querySelector('.tip').textContent = fmtSec(start);
-  $('handle-end').querySelector('.tip').textContent = (e == null || Number.isNaN(e)) ? '结尾' : fmtSec(end);
-  const endLabel = (e == null || Number.isNaN(e)) ? '结尾' : fmtSec(end);
-  $('clip-dur').textContent = fmtSec(start) + ' – ' + endLabel + '　已选 ' + fmtSec(end - start);
+  $('handle-end').querySelector('.tip').textContent = (e == null || Number.isNaN(e)) ? T('clip.end') : fmtSec(end);
+  const endLabel = (e == null || Number.isNaN(e)) ? T('clip.end') : fmtSec(end);
+  $('clip-dur').textContent = fmtSec(start) + ' – ' + endLabel + '　' + T('clip.selected', fmtSec(end - start));
 }
 
 function sliderTimeFromX(clientX) {
@@ -1484,8 +1969,8 @@ let dragHandle = null;
 });
 
 function updateClipHint() {
-  const base = '拖动滑块或直接输入时间';
-  $('clip-hint').textContent = curDuration ? '时长 ' + curDuration + ' · ' + base : base;
+  const base = T('clip.hint');
+  $('clip-hint').textContent = curDuration ? T('clip.duration', curDuration) + ' · ' + base : base;
 }
 
 /* ===== 链接解析预览 ===== */
@@ -1524,7 +2009,7 @@ async function fetchInfo() {
 function showInfoError(msg) {
   $('info-box').className = '';
   if (/not a bot|Sign in to confirm|cookies/i.test(msg)) {
-    msg = '触发了机器人验证，请上传 cookies.txt 后重试';
+    msg = T('err.bot');
   }
   $('info-error').innerHTML = ICON.warn + '<span>' + esc(msg) + '</span>';
   $('info-error').className = 'show';
@@ -1548,8 +2033,8 @@ function renderInfo(d, url) {
   if (d.playlist) {
     html += '<div class="ph">' + ICON.wave + '</div>'
           + '<div class="meta"><div class="t">' + esc(d.title) + '</div>'
-          + '<div class="d"><span class="txt">' + esc(d.extractor || '播放列表')
-          + ' · ' + d.count + ' 个视频</span></div></div>';
+          + '<div class="d"><span class="txt">' + esc(d.extractor || T('playlist'))
+          + ' · ' + esc(T('playlist.n', d.count)) + '</span></div></div>';
   } else {
     // 缩略图走本地代理转发；代理暂时不通时降级成占位图，避免破图
     const thumb = d.thumbnail
@@ -1561,7 +2046,7 @@ function renderInfo(d, url) {
     if (d.uploader) bits.push(esc(d.uploader));
     if (d.duration) bits.push(d.duration);
     if (d.size_str) bits.push(d.size_str);
-    if (d.is_live) bits.push('直播');
+    if (d.is_live) bits.push(T('live'));
     html += thumb + '<div class="meta"><div class="t">' + esc(d.title) + '</div>'
           + '<div class="d"><span class="txt">' + bits.join('  ·  ') + '</span></div></div>';
   }
@@ -1585,8 +2070,10 @@ $('url').addEventListener('keydown', e => {
 });
 
 /* ===== 下载 ===== */
-const STATUS = {queued:'排队中', parsing:'解析链接', downloading:'下载中', converting:'转换音频',
-                analyzing:'分析中', retrying:'重试中', done:'完成', error:'失败', canceled:'已取消'};
+const STATUS = {queued:'st.queued', parsing:'st.parsing', downloading:'st.downloading',
+                converting:'st.converting', analyzing:'st.analyzing', retrying:'st.retrying',
+                done:'st.done', error:'st.error', canceled:'st.canceled'};
+function stName(s) { return T(STATUS[s] || s); }
 
 async function startDownload() {
   const raw = $('url').value.trim();
@@ -1596,7 +2083,7 @@ async function startDownload() {
   const urls = raw.split(/[\r\n]+/).map(x => x.trim()).filter(Boolean);
   const valid = urls.filter(u => /^https?:\/\//i.test(u));
   if (!valid.length) {
-    showErr('没有可用的链接（需以 http(s):// 开头）');
+    showErr(T('err.nolink'));
     return;
   }
 
@@ -1606,13 +2093,13 @@ async function startDownload() {
     const e = parseTimeStr($('clip-end').value);
     if (Number.isNaN(s) || Number.isNaN(e) || (s != null && e != null && s >= e)) {
       showErr((Number.isNaN(s) || Number.isNaN(e))
-        ? '片段时间格式不正确，支持 90 / 1:30 / 1:02:03'
-        : '片段起始时间需早于结束时间');
+        ? T('err.clipfmt')
+        : T('err.cliporder'));
       return;
     }
     // 片段只对单条链接有意义
     if (valid.length > 1) {
-      showErr('批量下载不支持片段裁剪，请切回「完整」或一次只下一个');
+      showErr(T('err.batchclip'));
       return;
     }
     clipStart = $('clip-start').value.trim();
@@ -1620,9 +2107,10 @@ async function startDownload() {
   }
 
   $('btn').disabled = true;
+  downloading = true;
   $('pbox').className = 'show';
   $('bar').style.width = '0%';
-  $('stext').textContent = valid.length > 1 ? '加入队列' : '提交中';
+  $('stext').textContent = valid.length > 1 ? T('st.queueing') : T('st.submitting');
   $('smeta').textContent = '';
   $('title').textContent = '';
   $('segline').textContent = '';
@@ -1638,8 +2126,9 @@ async function startDownload() {
       });
       const d = await r.json();
       if (!d.ok) {
-        $('stext').textContent = '提交失败';
+        $('stext').textContent = T('st.submitfail');
         showErr(friendlyErr(d.error));
+        downloading = false;
         $('btn').disabled = false;
         return;
       }
@@ -1651,36 +2140,39 @@ async function startDownload() {
       });
       const d = await r.json();
       if (!d.ok) {
-        $('stext').textContent = '提交失败';
+        $('stext').textContent = T('st.submitfail');
         showErr(friendlyErr(d.error));
+        downloading = false;
         $('btn').disabled = false;
         return;
       }
-      $('stext').textContent = '已加入队列 ' + d.task_ids.length + ' 个';
-      $('smeta').textContent = d.skipped && d.skipped.length ? '跳过 ' + d.skipped.length + ' 条无效链接' : '';
+      $('stext').textContent = T('st.queuedn', d.task_ids.length);
+      $('smeta').textContent = d.skipped && d.skipped.length ? T('st.skipped', d.skipped.length) : '';
       $('btn').disabled = false;
       $('url').value = '';
       loadQueue();
       loadFiles();
     }
   } catch (e) {
-    $('stext').textContent = '请求失败';
+    $('stext').textContent = T('st.requestfail');
     showErr(e.message);
+    downloading = false;
     $('btn').disabled = false;
   }
 }
 
 function friendlyErr(msg) {
-  msg = msg || '未知错误';
+  msg = msg || T('err.unknown');
   if (/not a bot|Sign in to confirm|cookies/i.test(msg)) {
-    return '触发了机器人验证。请上传 cookies.txt（浏览器装 Get cookies.txt LOCALLY 扩展，在 youtube.com 导出后上传），或稍后重试';
+    return T('err.bot2');
   }
   return msg;
 }
 
 function showErr(msg) {
+  downloading = false;
   $('pbox').className = 'show';
-  $('stext').textContent = '无法开始';
+  $('stext').textContent = T('st.unable');
   $('bar').style.width = '0%';
   $('smeta').textContent = '';
   $('title').textContent = '';
@@ -1709,12 +2201,12 @@ async function loadQueue() {
       const active = runningItem && runningItem.task_id === it.task_id;
       const label = it.title || it.url;
       const pct = Math.round(it.percent || 0);
-      const status = active ? (STATUS[it.status] || it.status) + ' ' + pct + '%' : '等待中';
+      const status = active ? stName(it.status) + ' ' + pct + '%' : T('st.waiting');
       return '<div class="q-item' + (active ? ' active' : '') + '">'
         + '<span class="qn">' + String(i + 1).padStart(2, '0') + '</span>'
         + '<span class="qt">' + esc(label) + '</span>'
         + '<span class="qp">' + esc(status) + '</span>'
-        + '<button class="qx" title="取消" onclick="cancelTask(\'' + it.task_id + '\')">×</button>'
+        + '<button class="qx" title="' + esc(T('st.cancel')) + '" onclick="cancelTask(\'' + it.task_id + '\')">×</button>'
         + '</div>';
     }).join('');
 
@@ -1725,7 +2217,7 @@ async function cancelTask(tid) {
   try {
     const r = await fetch(API + '/api/cancel/' + tid, {method: 'POST'});
     const d = await r.json();
-    if (!d.ok) alert(d.error || '取消失败');
+    if (!d.ok) alert(d.error || T('err.cancel'));
   } catch (e) {}
   loadQueue();
 }
@@ -1738,30 +2230,34 @@ function poll(tid) {
     try { d = await (await fetch(API + '/api/status/' + tid)).json(); } catch (e) { return; }
     if (!d.ok) { clearInterval(pollTimer); return; }
     const t = d.task;
-    $('stext').textContent = (STATUS[t.status] || t.status) + ' ' + Math.round(t.percent || 0) + '%';
+    $('stext').textContent = stName(t.status) + ' ' + Math.round(t.percent || 0) + '%';
     $('bar').style.width = (t.percent || 0) + '%';
-    $('smeta').textContent = [t.speed, t.eta ? '剩余 ' + t.eta : ''].filter(Boolean).join('  ·  ');
+    $('smeta').textContent = [t.speed, t.eta ? T('st.eta', t.eta) : ''].filter(Boolean).join('  ·  ');
     if (t.title) {
       $('title').textContent = t.title + (t.extractor ? '  ·  ' + t.extractor : '') + (t.duration ? '  ·  ' + t.duration : '');
     }
-    $('segline').innerHTML = t.segment ? ICON.walk + '<span>片段 ' + esc(t.segment) + '</span>' : '';
+    $('segline').innerHTML = t.segment ? ICON.walk + '<span>' + esc(T('st.segment', t.segment)) + '</span>' : '';
     if (t.proxy) {
-      $('proxyline').innerHTML = ICON.lock + '<span>代理 ' + esc(t.proxy) + (t.proxy_source ? '（' + esc(t.proxy_source) + '）' : '') + '</span>';
+      $('proxyline').innerHTML = ICON.lock + '<span>' + esc(T('st.proxy', t.proxy)) + (t.proxy_source ? esc(T('st.proxysrc', t.proxy_source)) : '') + '</span>';
     }
     loadQueue();
     if (t.status === 'done' || t.status === 'error' || t.status === 'canceled') {
       clearInterval(pollTimer);
-      if (t.status === 'error') {
-        $('stext').textContent = '失败';
+      if (t.status === 'done') {
+        toast(T('toast.done', t.title || T('toast.done.noname')), 'ok');
+      } else if (t.status === 'error') {
+        $('stext').textContent = T('st.error');
         $('err').textContent = friendlyErr(t.error);
+        toast(T('toast.err', friendlyErr(t.error)), 'err');
       }
       // 显示分析结果
       if (t.status === 'done' && (t.bpm || t.music_key)) {
         const bits = [];
-        if (t.bpm) bits.push('BPM ' + t.bpm);
-        if (t.music_key) bits.push('调式 ' + t.music_key + (t.camelot ? ' · ' + t.camelot : ''));
+        if (t.bpm) bits.push(T('meta.bpm', t.bpm));
+        if (t.music_key) bits.push(T('st.keynote', t.music_key) + (t.camelot ? ' · ' + t.camelot : ''));
         $('smeta').textContent = bits.join('   ');
       }
+      downloading = false;
       $('btn').disabled = false;
       loadFiles();
       // 队列还有活儿就继续盯
@@ -1788,8 +2284,8 @@ async function loadFiles(opts) {
   const box = $('files');
   if (!d.files.length) {
     box.innerHTML = '<div class="empty">' + ICON.empty
-      + '<div class="e1">还没有文件</div>'
-      + '<div class="e2">粘贴链接，下载完成会出现在这里</div></div>';
+      + '<div class="e1">' + esc(T('files.empty1')) + '</div>'
+      + '<div class="e2">' + esc(T('files.empty2')) + '</div></div>';
     return;
   }
   // 首次进入时把没算过的文件补上 BPM（后台串行，不挡渲染）
@@ -1808,21 +2304,21 @@ async function loadFiles(opts) {
         <div class="info">${isWav ? 'WAV' : 'MP3'} / ${fmtSize(f.size)} / ${fmtTime(f.mtime)}</div>
         <div class="meta-row">
           ${bits.join('')}
-          <span class="kv pending" id="an-${i}" style="cursor:pointer" title="点这里分析 BPM 与调式"
-                onclick="analyzeFile('${q}', ${i})">${bits.length ? '' : '测 BPM / KEY'}</span>
+          <span class="kv pending" id="an-${i}" style="cursor:pointer" title="${esc(T('files.bpm.tip'))}"
+                onclick="analyzeFile('${q}', ${i})">${bits.length ? '' : esc(T('files.bpm'))}</span>
         </div>
       </div>
       <div class="acts">
-        <button class="icon" title="试听" onclick="previewAudio('${q}', this)">
+        <button class="icon" title="${esc(T('files.play'))}" onclick="previewAudio('${q}', this)">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5v14l11-7z"/></svg>
         </button>
-        <button class="icon reveal" title="在文件夹中显示" onclick="revealFile('${q}')">
+        <button class="icon reveal" title="${esc(T('files.reveal'))}" onclick="revealFile('${q}')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
         </button>
-        <button class="icon" title="编辑标签" onclick="openTags('${q}')">
+        <button class="icon" title="${esc(T('files.tags'))}" onclick="openTags('${q}')">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L20 8l-4-4L4 16v4z"/></svg>
         </button>
-        <button class="del" onclick="delFile('${q}')">删除</button>
+        <button class="del" onclick="delFile('${q}')">${esc(T('files.delete'))}</button>
       </div>
     </div>`;
   }).join('');
@@ -1831,9 +2327,11 @@ async function loadFiles(opts) {
 /* ===== 文件操作：定位 / 试听 / 分析 ===== */
 // 自动补齐 BPM：页面加载后串行分析还没算过的文件（最多 20 个，避免一次打满 CPU）
 let autoAnalyzing = false;
+let downloading = false;   // 有下载任务在跑时为 true，此时暂停自动分析
 const AUTO_LIMIT = 20;
 async function autoAnalyzeMissing(files) {
   if (autoAnalyzing) return;
+  if (downloading) return;   // 下载优先，分析让路
   const todo = files
     .filter(f => /\.(mp3|wav|m4a|aac)$/i.test(f.name) && f.bpm == null)
     .slice(0, AUTO_LIMIT);
@@ -1852,16 +2350,16 @@ async function revealFile(name) {
   try {
     const r = await fetch(API + '/api/reveal/' + name, {method: 'POST'});
     const d = await r.json();
-    if (!d.ok) alert(d.error || '打开失败');
-  } catch (e) { alert('打开失败：' + e.message); }
+    if (!d.ok) alert(d.error || T('err.openfolder'));
+  } catch (e) { alert(T('err.openfolder2', e.message)); }
 }
 
 async function openFolder() {
   try {
     const r = await fetch(API + '/api/open-folder', {method: 'POST'});
     const d = await r.json();
-    if (!d.ok) alert(d.error || '打开失败');
-  } catch (e) { alert('打开失败：' + e.message); }
+    if (!d.ok) alert(d.error || T('err.openfolder'));
+  } catch (e) { alert(T('err.openfolder2', e.message)); }
 }
 
 let audioEl = null, playingBtn = null;
@@ -1876,8 +2374,8 @@ function previewAudio(name, btn) {
   playingBtn = btn;
   btn.classList.add('on');
   audioEl.addEventListener('ended', stopPreview);
-  audioEl.addEventListener('error', () => { stopPreview(); alert('无法播放（浏览器不支持该格式）'); });
-  audioEl.play().catch(e => { stopPreview(); alert('播放失败：' + e.message); });
+  audioEl.addEventListener('error', () => { stopPreview(); alert(T('err.play')); });
+  audioEl.play().catch(e => { stopPreview(); alert(T('err.play2', e.message)); });
 }
 function stopPreview() {
   if (audioEl) { audioEl.pause(); audioEl.src = ''; audioEl = null; }
@@ -1886,36 +2384,62 @@ function stopPreview() {
 
 async function analyzeFile(name, i) {
   const el = document.getElementById('an-' + i);
-  if (el) { el.textContent = '分析中…'; el.classList.remove('pending'); }
+  if (el) { el.textContent = T('analyzing.short'); el.classList.remove('pending'); }
   try {
     const r = await fetch(API + '/api/analyze/' + name, {method: 'POST'});
     const d = await r.json();
-    if (!d.ok) throw new Error(d.error || '分析失败');
+    if (!d.ok) throw new Error(d.error || T('files.fail.bpm'));
     loadFiles();
   } catch (e) {
-    if (el) { el.textContent = '测 BPM / KEY'; el.classList.add('pending'); }
-    alert('分析失败：' + e.message);
+    if (el) { el.textContent = T('files.bpm'); el.classList.add('pending'); }
+    alert(T('err.analyzefail', e.message));
   }
 }
 
 async function delFile(name) {
-  if (!confirm('确定删除 ' + decodeURIComponent(name) + ' ?')) return;
+  if (!confirm(T('deleting.confirm', decodeURIComponent(name)))) return;
   await fetch(API + '/api/delete/' + name, {method: 'POST'});
   loadFiles();
 }
 
 /* ===== 环境检测 ===== */
+let envState = null;      // {ffmpeg, yt}
+let proxyState = null;    // {proxy, source} 或 {none:true}
+let cookieLoaded = false;
+
+function renderEnvTag() {
+  const t = $('env-tag');
+  if (!envState) { t.textContent = T('tag.detecting'); return; }
+  if (envState.ffmpeg) {
+    t.innerHTML = ICON.check + '<span>ffmpeg · yt-dlp ' + esc(envState.yt || '') + '</span>';
+    t.classList.remove('bad');
+  } else {
+    t.innerHTML = ICON.warn + '<span>' + esc(T('err.ffmpeg')) + '</span>';
+    t.classList.add('bad');
+  }
+}
+
+function renderProxyTag() {
+  const t = $('proxy-tag');
+  if (!proxyState) { t.textContent = T('tag.detecting'); return; }
+  if (proxyState.proxy) {
+    t.innerHTML = ICON.lock + '<span>' + esc(T('st.proxy', proxyState.proxy)) + '</span>';
+    t.title = proxyState.source || '';
+    t.classList.remove('bad');
+    t.classList.add('ok');
+  } else {
+    t.innerHTML = ICON.warn + '<span>' + esc(T('err.noproxy')) + '</span>';
+    t.classList.remove('ok');
+    t.classList.add('bad');
+  }
+}
+
 async function loadConfig() {
   try {
     const d = await (await fetch(API + '/api/config')).json();
     if (d.ok) {
-      const t = $('env-tag');
-      if (d.ffmpeg) {
-        t.innerHTML = ICON.check + '<span>ffmpeg · yt-dlp ' + esc(d.yt_dlp) + '</span>';
-      } else {
-        t.innerHTML = ICON.warn + '<span>缺少 ffmpeg</span>';
-        t.classList.add('bad');
-      }
+      envState = {ffmpeg: d.ffmpeg, yt: d.yt_dlp};
+      renderEnvTag();
       if (d.cookies) setCookieTag(true);
     }
   } catch (e) {}
@@ -1924,62 +2448,62 @@ async function loadConfig() {
 
 async function detectProxy(force) {
   const t = $('proxy-tag');
+  t.textContent = T('tag.detecting2');
+  t.className = 'tag';
   try {
     const d = await (await fetch(API + '/api/detect-proxy' + (force ? '?force=1' : ''))).json();
-    if (d.ok && d.proxy) {
-      t.innerHTML = ICON.lock + '<span>代理 ' + esc(d.proxy) + '</span>';
-      t.title = d.source || '';
-      t.classList.remove('bad');
-      t.classList.add('ok');
-    } else {
-      t.innerHTML = ICON.warn + '<span>无可用代理</span>';
-      t.classList.remove('ok');
-      t.classList.add('bad');
-    }
-  } catch (e) { t.textContent = '代理检测失败'; }
+    proxyState = (d.ok && d.proxy) ? {proxy: d.proxy, source: d.source} : {none: true};
+    renderProxyTag();
+  } catch (e) { t.textContent = T('err.proxydetect'); }
 }
 
 $('redetect').addEventListener('click', e => {
   e.preventDefault();
-  $('proxy-tag').textContent = '正在检测';
+  $('proxy-tag').textContent = T('tag.detecting2');
   $('proxy-tag').className = 'tag';
   detectProxy(true);
 });
 
 $('btn-update').addEventListener('click', async e => {
   e.preventDefault();
-  if (!confirm('更新 yt-dlp 到最新版？下载失效时先点这个。更新后需重启生效。')) return;
-  $('btn-update').textContent = '更新中';
+  if (!confirm(T('update.confirm'))) return;
+  $('btn-update').textContent = T('update.doing');
   try {
     const d = await (await fetch(API + '/api/update', {method: 'POST'})).json();
     if (d.ok) {
-      $('btn-update').textContent = '已更新';
+      $('btn-update').textContent = T('update.done');
       $('btn-restart').style.display = 'inline';
-      $('env-tag').textContent = 'yt-dlp 已更新，重启后生效';
-    } else { $('btn-update').textContent = '更新失败'; }
-  } catch (err) { $('btn-update').textContent = '更新失败'; }
+      $('env-tag').textContent = T('update.restart');
+    } else { $('btn-update').textContent = T('update.fail'); }
+  } catch (err) { $('btn-update').textContent = T('update.fail'); }
 });
 
 $('btn-restart').addEventListener('click', async e => {
   e.preventDefault();
-  $('btn-restart').textContent = '重启中';
+  $('btn-restart').textContent = T('restart.doing');
   try { await fetch(API + '/api/restart', {method: 'POST'}); } catch (err) {}
   setTimeout(() => location.reload(), 4000);
 });
 
 /* ===== cookies ===== */
 function setCookieTag(loaded) {
+  cookieLoaded = !!loaded;
+  renderCookieTag();
+}
+
+function renderCookieTag() {
   const t = $('cookie-tag');
-  if (loaded) {
-    t.innerHTML = ICON.check + '<span>已加载</span>';
+  const name = $('cookie-file-name');
+  if (cookieLoaded) {
+    t.innerHTML = ICON.check + '<span>' + esc(T('cookie.loaded')) + '</span>';
     t.classList.add('ok');
     $('cookie-del').style.display = 'inline';
-    $('cookie-file-name').textContent = '更换文件';
+    if (name) name.textContent = T('cookie.replace');
   } else {
-    t.innerHTML = '<span>未加载</span>';
+    t.innerHTML = '<span>' + esc(T('cookie.notloaded')) + '</span>';
     t.classList.remove('ok');
     $('cookie-del').style.display = 'none';
-    $('cookie-file-name').textContent = '选择文件';
+    if (name) name.textContent = T('cookie.choose');
   }
 }
 
@@ -1989,12 +2513,12 @@ $('cookie-file').addEventListener('change', async e => {
   const fd = new FormData();
   fd.append('file', file);
   const t = $('cookie-tag');
-  t.textContent = '上传中';
+  t.textContent = T('cookie.uploading');
   try {
     const d = await (await fetch(API + '/api/cookies', {method: 'POST', body: fd})).json();
     if (d.ok) setCookieTag(true);
-    else { t.textContent = d.error || '上传失败'; t.classList.remove('ok'); }
-  } catch (err) { t.textContent = '上传失败'; t.classList.remove('ok'); }
+    else { t.textContent = d.error || T('err.uploadfail'); t.classList.remove('ok'); }
+  } catch (err) { t.textContent = T('err.uploadfail'); t.classList.remove('ok'); }
 });
 
 $('cookie-del').addEventListener('click', async e => {
@@ -2012,13 +2536,13 @@ $('cookie-auto').addEventListener('click', async e => {
   const tag = $('cookie-tag');
   if (link.dataset.busy === '1') return;
   link.dataset.busy = '1';
-  link.textContent = '获取中…';
-  hint.textContent = '已弹出独立浏览器窗口，请在里面登录 YouTube（完成后自动导入）';
+  link.textContent = T('cookie.getting');
+  hint.textContent = T('cookie.waitlogin');
   try {
     await fetch(API + '/api/cookies/auto', {method: 'POST'});
   } catch (err) {
-    link.dataset.busy = ''; link.textContent = '自动获取';
-    hint.textContent = '启动失败：' + err.message;
+    link.dataset.busy = ''; link.textContent = T('cookie.auto');
+    hint.textContent = T('err.cookiestart', err.message);
     return;
   }
   const poll = setInterval(async () => {
@@ -2027,18 +2551,18 @@ $('cookie-auto').addEventListener('click', async e => {
       if (d.status) hint.textContent = d.status;
       if (!d.running) {
         clearInterval(poll);
-        link.dataset.busy = ''; link.textContent = '自动获取';
+        link.dataset.busy = ''; link.textContent = T('cookie.auto');
         if (d.cookies) {
           setCookieTag(true);
-          hint.textContent = '已自动导入 cookie，可直接下载了';
+          hint.textContent = T('cookie.imported');
         } else {
-          tag.textContent = '获取失败'; tag.classList.remove('ok');
-          hint.textContent = '未获取到 cookie，可改用手动上传';
+          tag.textContent = T('err.cookiefail'); tag.classList.remove('ok');
+          hint.textContent = T('err.cookiehint');
         }
       }
     } catch (err) {
       clearInterval(poll);
-      link.dataset.busy = ''; link.textContent = '自动获取';
+      link.dataset.busy = ''; link.textContent = T('cookie.auto');
     }
   }, 1500);
 });
@@ -2062,7 +2586,7 @@ async function openTags(encoded) {
   TG_FIELDS.forEach(f => tagInput(f).value = '');
   $('tg-cover').value = '';
   const tag = $('tg-cover-tag');
-  tag.textContent = '读取中';
+  tag.textContent = T('tag.reading');
   tag.classList.remove('ok', 'bad');
   $('tag-modal').classList.add('show');
 
@@ -2071,17 +2595,19 @@ async function openTags(encoded) {
 
   try {
     const d = await (await fetch(API + '/api/tags/' + encoded)).json();
-    if (!d.ok) throw new Error(d.error || '读取失败');
+    if (!d.ok) throw new Error(d.error || T('err.readfail'));
     const t = d.tags || {};
     TG_FIELDS.forEach(f => { tagInput(f).value = t[f] || ''; });
     if (isWav) {
-      tag.textContent = 'WAV 不支持封面';
+      tag.textContent = T('cookie.nocover.wav');
     } else {
-      tag.textContent = t.has_cover ? ('有封面 ' + Math.round((t.cover_size || 0) / 1024) + ' KB') : '无封面';
+      tag.textContent = t.has_cover
+        ? T('cookie.cover', Math.round((t.cover_size || 0) / 1024))
+        : T('cover.none');
       tag.classList.toggle('ok', !!t.has_cover);
     }
   } catch (e) {
-    tag.textContent = '读取失败';
+    tag.textContent = T('err.readfail');
     tag.classList.add('bad');
   }
 }
@@ -2102,12 +2628,12 @@ document.addEventListener('keydown', e => {
 $('tg-cover').addEventListener('change', e => {
   const f = e.target.files[0];
   if (!f) return;
-  if (f.size > 6 * 1024 * 1024) { alert('封面别超过 6MB'); return; }
+  if (f.size > 6 * 1024 * 1024) { alert(T('err.coverbig')); return; }
   const rd = new FileReader();
   rd.onload = () => {
     tagCoverB64 = rd.result;
     const tag = $('tg-cover-tag');
-    tag.textContent = '新封面 ' + Math.round(f.size / 1024) + ' KB';
+    tag.textContent = T('cookie.newcover', Math.round(f.size / 1024));
     tag.classList.add('ok');
   };
   rd.readAsDataURL(f);
@@ -2117,7 +2643,7 @@ $('tg-cover-del').addEventListener('click', e => {
   e.preventDefault();
   tagCoverB64 = '';
   const tag = $('tg-cover-tag');
-  tag.textContent = '保存后移除封面';
+  tag.textContent = T('cookie.coverwillremove');
   tag.classList.remove('ok');
 });
 
@@ -2129,20 +2655,20 @@ $('tag-save').addEventListener('click', async () => {
 
   const btn = $('tag-save');
   btn.disabled = true;
-  btn.textContent = '保存中';
+  btn.textContent = T('modal.saving');
   try {
     const d = await (await fetch(API + '/api/tags/' + encodeURIComponent(tagTarget), {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(payload)
     })).json();
-    if (!d.ok) throw new Error(d.error || '保存失败');
+    if (!d.ok) throw new Error(d.error || T('err.save'));
     closeTags();
     loadFiles();
   } catch (e) {
-    alert('保存失败：' + e.message);
+    alert(T('err.savefail', e.message));
   } finally {
     btn.disabled = false;
-    btn.textContent = '保存';
+    btn.textContent = T('modal.save');
   }
 });
 
@@ -2162,13 +2688,13 @@ function anFmtSize(b) {
 }
 
 function anShowWorking(name) {
-  $('drop-t1').textContent = '分析中…';
+  $('drop-t1').textContent = T('bpm.analyzing');
   $('drop-t2').textContent = name;
   $('drop').classList.add('busy');
   const box = $('an-result');
   box.classList.add('show');
   box.innerHTML = '<div class="an-card"><div class="an-file">' + esc(name) + '</div>'
-    + '<div class="an-note">正在解码音频并计算节拍与调性，约 2-3 秒</div></div>';
+    + '<div class="an-note">' + esc(T('bpm.decoding')) + '</div></div>';
 }
 
 function anRenderError(name, msg) {
@@ -2189,14 +2715,14 @@ function anRender(r) {
   // 调性置信度：KK 相关系数，>0.7 很稳，0.5-0.7 一般，<0.5 存疑
   let keyNote = '';
   if (typeof conf === 'number') {
-    if (conf >= 0.7) keyNote = '匹配度高';
-    else if (conf >= 0.5) keyNote = '匹配度中等';
-    else keyNote = '匹配度偏低，可能存在转调或无调性段落';
+    if (conf >= 0.7) keyNote = T('bpm.match.high');
+    else if (conf >= 0.5) keyNote = T('bpm.match.mid');
+    else keyNote = T('bpm.match.low');
   }
 
   const candHtml = cands.length
     ? '<div class="an-cands">'
-      + cands.map(c => '<span class="kv" title="点这里采用该值" onclick="anUseBpm(' + c + ')">' + c + ' BPM</span>').join('')
+      + cands.map(c => '<span class="kv" title="' + esc(T('bpm.use')) + '" onclick="anUseBpm(' + c + ')">' + c + ' BPM</span>').join('')
       + '</div>'
       : '';
 
@@ -2207,22 +2733,22 @@ function anRender(r) {
       <div class="an-file" title="${esc(r.filename || '')}">${esc(r.filename || '')}</div>
       <div class="an-grid">
         <div class="an-cell">
-          <div class="an-lbl">BPM · 速度</div>
+          <div class="an-lbl">${esc(T('bpm.beats'))}</div>
           <div class="an-val" id="an-bpm">${bpm != null ? bpm : '—'}</div>
-          <div class="an-sub">每分钟拍数</div>
+          <div class="an-sub">${esc(T('bpm.bpm.sub'))}</div>
         </div>
         <div class="an-cell">
-          <div class="an-lbl">KEY · 调式</div>
+          <div class="an-lbl">${esc(T('bpm.key'))}</div>
           <div class="an-val key">${esc(key)}</div>
           <div class="an-sub">${camelot ? 'Camelot ' + camelot : '—'}</div>
         </div>
       </div>
       ${candHtml}
       <div class="an-note">
-        ${keyNote ? '调性' + keyNote + '（相关系数 ' + conf + '）　·　' : ''}
-        响度 ${r.loudness_db != null ? r.loudness_db + ' dB' : '—'}
-        · 分析 ${r.duration_analyzed || 0} 秒
-        ${cands.length ? '<br>其它可能的节拍已列在上方，点击可切换' : ''}
+        ${keyNote ? esc(T('bpm.confidence', keyNote, conf)) : ''}
+        ${esc(T('bpm.loudness', r.loudness_db != null ? r.loudness_db + ' dB' : '—'))}
+        · ${esc(T('bpm.analyzed', r.duration_analyzed || 0))}
+        ${cands.length ? '<br>' + esc(T('bpm.cands')) : ''}
       </div>
     </div>`;
 }
@@ -2235,7 +2761,7 @@ function anUseBpm(v) {
 async function anAnalyze(file) {
   if (anBusy) return;
   if (!anIsAudio(file.name)) {
-    anRenderError(file.name, '这不是音频文件，支持 ' + AN_EXTS.join(' / '));
+    anRenderError(file.name, T('err.noext', AN_EXTS.join(' / ')));
     return;
   }
   anBusy = true;
@@ -2245,15 +2771,15 @@ async function anAnalyze(file) {
   try {
     const resp = await fetch(API + '/api/analyze-upload', {method: 'POST', body: fd});
     const d = await resp.json();
-    if (!d.ok) throw new Error(d.error || '分析失败');
+    if (!d.ok) throw new Error(d.error || T('files.fail.bpm'));
     anRender(d.result);
   } catch (e) {
-    anRenderError(file.name, '分析失败：' + e.message);
+    anRenderError(file.name, T('err.analyzefail', e.message));
   } finally {
     anBusy = false;
     $('drop').classList.remove('busy');
-    $('drop-t1').textContent = '拖音频到这里测 BPM';
-    $('drop-t2').textContent = '或点击选择文件 · MP3 / WAV / M4A / FLAC / OGG';
+    $('drop-t1').textContent = T('bpm.drop1');
+    $('drop-t2').textContent = T('bpm.drop2');
     $('drop-file').value = '';
   }
 }
@@ -2299,9 +2825,61 @@ async function anAnalyze(file) {
   }).catch(() => {});
 })();
 
+/* ================= 语言切换 ================= */
+document.querySelectorAll('.lang-opt').forEach(el => {
+  el.addEventListener('click', e => {
+    e.stopPropagation();
+    if (el.dataset.lang === LANG) return;
+    applyLang(el.dataset.lang);
+    toast(LANG === 'en' ? 'English' : '中文');
+  });
+});
+document.getElementById('lang-switch').addEventListener('click', e => {
+  // 点按钮空白处也当作切换
+  if (e.target.classList.contains('lang-opt')) return;
+  applyLang(LANG === 'zh' ? 'en' : 'zh');
+});
+
+/* ================= 下载目录 ================= */
+const btnChangedir = document.getElementById('btn-changedir');
+if (btnChangedir) {
+  btnChangedir.addEventListener('click', async e => {
+    e.preventDefault();
+    if (btnChangedir.classList.contains('busy')) return;
+    const old = btnChangedir.textContent;
+    btnChangedir.classList.add('busy');
+    btnChangedir.textContent = T('dir.choosing');
+    try {
+      const d = await (await fetch(API + '/api/config/download-dir', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({choose: true})
+      })).json();
+      if (d.ok) {
+        toast(T('toast.dir', d.dir), 'ok');
+        loadFiles({noAuto: true});
+      } else if (d.error && !/没有选择目录|No folder chosen/.test(d.error)) {
+        toast(T('toast.dirfail', d.error), 'err');
+      }
+    } catch (err) {
+      toast(T('toast.dirfail', err.message), 'err');
+    } finally {
+      btnChangedir.classList.remove('busy');
+      btnChangedir.textContent = old;
+    }
+  });
+}
+
+/* ================= 启动 ================= */
+let savedLang = 'zh';
+try { savedLang = localStorage.getItem('adl.lang') || 'zh'; } catch (e) {}
+applyLang(savedLang);
+
 loadConfig();
 loadFiles();
 loadQueue();
 </script>
+
+<div id="toast-wrap"></div>
 </body>
 </html>

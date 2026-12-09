@@ -17,6 +17,12 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlparse
 
+# 分析用的 librosa/numpy 走 BLAS 多线程，默认会吃满所有核，
+# 和下载线程抢 CPU 导致下载变慢。这里限制到 2 线程（必须在 import numpy 之前设）。
+os.environ.setdefault("OMP_NUM_THREADS", "2")
+os.environ.setdefault("MKL_NUM_THREADS", "2")
+os.environ.setdefault("NUMEXPR_NUM_THREADS", "2")
+
 from flask import Flask, jsonify, request, send_from_directory, Response
 
 # 打包成 windowed exe 后父进程没有控制台，子进程（ffmpeg / pip）会被 Windows
@@ -92,7 +98,54 @@ APP_DIR = (Path(sys.executable).resolve().parent if FROZEN
            else Path(__file__).resolve().parent)
 
 BASE_DIR = APP_DIR
-DOWNLOAD_DIR = Path(os.environ.get("YT_AUDIO_DOWNLOAD_DIR", BASE_DIR / "downloads"))
+
+# ---- 用户设置（目前只有下载目录）----
+SETTINGS_FILE = BASE_DIR / "settings.json"
+SETTINGS = {}
+
+
+def load_settings() -> dict:
+    try:
+        import json as _json
+        if SETTINGS_FILE.is_file():
+            d = _json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+            if isinstance(d, dict):
+                return d
+    except Exception:
+        pass
+    return {}
+
+
+def save_settings(**kw) -> bool:
+    """合并写入 settings.json"""
+    SETTINGS.update(kw)
+    try:
+        import json as _json
+        SETTINGS_FILE.write_text(
+            _json.dumps(SETTINGS, ensure_ascii=False, indent=2), encoding="utf-8")
+        return True
+    except Exception:
+        return False
+
+
+def _default_download_dir() -> Path:
+    env = os.environ.get("YT_AUDIO_DOWNLOAD_DIR")
+    if env:
+        return Path(env)
+    saved = SETTINGS.get("download_dir")
+    if saved:
+        p = Path(saved)
+        # 用户可能删了/换了盘；不可用就退回默认
+        try:
+            p.mkdir(parents=True, exist_ok=True)
+            return p
+        except Exception:
+            pass
+    return BASE_DIR / "downloads"
+
+
+SETTINGS = load_settings()
+DOWNLOAD_DIR = _default_download_dir()
 DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
 COOKIE_FILE = BASE_DIR / "cookies.txt"
 
@@ -471,6 +524,102 @@ def run_task(tid, url, fmt, quality, proxy, start=None, end=None):
 def index():
     # 打包后 index.html 在只读资源目录里
     return send_from_directory(RES_DIR, "index.html")
+
+
+def choose_folder_native(title="选择下载目录") -> str | None:
+    """弹 Windows 原生「浏览文件夹」对话框，返回选中的路径
+
+    为什么不用 tkinter：这个打包环境没编译 tkinter（import 直接失败）。
+    改用 shell32 的 SHBrowseForFolderW，零依赖。
+    注意：必须在当前线程初始化 COM（waitress 的工作线程默认没初始化）。
+    """
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        ole32 = ctypes.windll.ole32
+        try:
+            ole32.CoInitialize(None)
+        except Exception:
+            pass
+
+        class BROWSEINFOW(ctypes.Structure):
+            _fields_ = [
+                ("hwndOwner", wintypes.HWND),
+                ("pidlRoot", ctypes.c_void_p),
+                ("pszDisplayName", wintypes.LPWSTR),
+                ("lpszTitle", wintypes.LPCWSTR),
+                ("ulFlags", ctypes.c_uint),
+                ("lpfn", ctypes.c_void_p),
+                ("lParam", wintypes.LPARAM),
+                ("iImage", ctypes.c_int),
+            ]
+
+        BIF_RETURNONLYFSDIRS = 0x0001
+        BIF_NEWDIALOGSTYLE = 0x0040
+        BIF_EDITBOX = 0x0010
+
+        name_buf = ctypes.create_unicode_buffer(260)
+        bi = BROWSEINFOW()
+        bi.hwndOwner = None
+        bi.pidlRoot = None
+        bi.pszDisplayName = name_buf
+        bi.lpszTitle = title
+        bi.ulFlags = BIF_RETURNONLYFSDIRS | BIF_NEWDIALOGSTYLE | BIF_EDITBOX
+
+        pidl = ctypes.windll.shell32.SHBrowseForFolderW(ctypes.byref(bi))
+        if not pidl:
+            return None
+        path_buf = ctypes.create_unicode_buffer(1024)
+        ok = ctypes.windll.shell32.SHGetPathFromIDListW(pidl, path_buf)
+        try:
+            ole32.CoTaskMemFree(pidl)
+        except Exception:
+            pass
+        return path_buf.value if ok and path_buf.value else None
+    except Exception:
+        return None
+
+
+@app.route("/api/config/download-dir", methods=["POST"])
+def api_set_download_dir():
+    """改下载目录
+
+    两种用法：
+      {"choose": true}         弹原生对话框让用户选
+      {"path": "D:/Music"}     直接指定
+    可写、可建目录才接受；已下载的文件不搬，只影响后续下载。
+    """
+    global DOWNLOAD_DIR
+    data = request.get_json(force=True, silent=True) or {}
+
+    path = None
+    if data.get("choose"):
+        path = choose_folder_native()
+        if not path:
+            return jsonify({"ok": False, "error": "没有选择目录"}), 200
+    else:
+        raw = (data.get("path") or "").strip()
+        if not raw:
+            return jsonify({"ok": False, "error": "路径不能为空"}), 400
+        path = raw
+
+    p = Path(path).expanduser()
+    try:
+        p.mkdir(parents=True, exist_ok=True)
+        # 真写一下，确认有权限
+        probe = p / ".write_test"
+        probe.write_bytes(b"1")
+        probe.unlink()
+    except Exception as e:
+        return jsonify({"ok": False,
+                        "error": f"这个目录不可写：{type(e).__name__}: {str(e)[:120]}"}), 400
+
+    DOWNLOAD_DIR = p.resolve()
+    save_settings(download_dir=str(DOWNLOAD_DIR))
+    return jsonify({"ok": True, "dir": str(DOWNLOAD_DIR)})
 
 
 @app.route("/api/config")

@@ -2,9 +2,9 @@
 
 [English](README.en.md) · 简体中文
 
-一个 Windows 桌面小工具：从 B站 / 网易云 / YouTube / 抖音 下载音频，自动分析 **BPM 与调式（Camelot）**，并写入 ID3 标签。面向 DJ 选曲和音乐整理。
+一个跑在本机、用浏览器操作的音频工具：从 B站 / 网易云 / YouTube / 抖音 下载音频，自动分析 **BPM 与调式（Camelot）**，并写入 ID3 标签。面向 DJ 选曲和音乐整理。
 
-—— 不用装 Python、不用配环境，下载安装包双击即用。
+—— 本机运行、浏览器操作，没有桌面程序，也不用装任何东西。
 
 ## 功能
 
@@ -15,16 +15,28 @@
 - **片段截取**：拖动滑块选一段再下载
 - **Cookies 自动获取**：点击「自动获取」登录一次即可，不用装浏览器扩展；也支持手动上传
 
-## 下载与安装
+## 启动
 
-到 [Releases](../../releases) 下载：
+本工具是**本地网页版**：服务跑在你自己的机器上，用浏览器操作界面。
+不需要安装任何东西，也没有桌面程序。
 
-| 文件 | 说明 |
-|---|---|
-| `audio-downloader-setup-v1.0.1.exe` | **推荐**。单文件安装包（236MB），双击安装，自动建桌面/开始菜单快捷方式，可在「设置 → 应用」卸载 |
-| `audio-downloader-portable-v1.0.1.zip` | 免安装版，解压到任意目录双击 `音频下载器.exe` |
+```bash
+pip install -r requirements.txt
+python app.py --open        # 起服务 + 自动打开浏览器
+```
 
-安装到 `%LOCALAPPDATA%\Programs\音频下载器`，**不需要管理员权限**。
+浏览器访问 `http://127.0.0.1:8000`。
+
+### 想要双击启动
+
+打一个 8MB 的启动器（不是完整程序，只负责起服务 + 开浏览器）：
+
+```bash
+pyinstaller --noconfirm --onefile --windowed \
+  --name "打开音频下载器" --icon app.ico launcher_gui.py
+```
+
+双击它即可。服务已经在跑的话，只会把浏览器打开，不会重复启动。
 
 ## 从源码运行
 
@@ -34,23 +46,16 @@
 git clone https://github.com/gjh66699/audio-downloader.git
 cd audio-downloader
 pip install -r requirements.txt
-python app.py
+python app.py --open
 ```
 
-然后浏览器打开 `http://127.0.0.1:8000`。
-
-或者运行桌面窗口版：
-
-```bash
-python desktop.py
-```
+浏览器会自动打开 `http://127.0.0.1:8000`。
 
 ### 依赖说明
 
 | 依赖 | 用途 |
 |---|---|
 | Flask + waitress | 本地 Web 服务 |
-| pywebview | 原生桌面窗口 |
 | yt-dlp | 多站点解析下载 |
 | imageio-ffmpeg | 内置 FFmpeg |
 | librosa / numpy / scipy | 备选分析引擎（Essentia 不可用时的兜底） |
@@ -58,43 +63,16 @@ python desktop.py
 | websocket-client | 自动获取 cookies 时与浏览器通信 |
 | mutagen | 读写 ID3 标签 |
 
-## 自己打包
+## 自己打包启动器
 
 ```bash
 pip install pyinstaller
-pyinstaller desktop.spec --noconfirm
-python upx_pack.py          # 可选，压缩体积
-```
-
-生成的程序在 `dist/`（或按 spec 中配置的输出目录）。
-
-### 网页版启动器（8MB，推荐）
-
-```bash
 pyinstaller --noconfirm --onefile --windowed \
   --name "打开音频下载器" --icon app.ico launcher_gui.py
 ```
 
-双击产物即可：后台起服务 + 自动打开浏览器。
-
-### 单文件安装包
-
-`installer.py` 是自制的轻量安装向导（不依赖 Inno Setup / tkinter）：
-
-```bash
-# 1) 先把 release 目录打成 data.zip
-#    内含：音频下载器.exe、_internal/、tools/、README.md
-# 2) 打包安装程序（data.zip 会内嵌进去）
-pyinstaller --noconfirm --onefile --windowed \
-  --name "音频下载器_Setup" --add-data "data.zip;." installer.py
-```
-
-安装到 `%LOCALAPPDATA%\Programs\音频下载器`，不需要管理员权限，
-自动建桌面/开始菜单快捷方式，并写卸载注册表项。
-支持 `--silent` 静默安装（自动化部署用）。
-
-> 也保留了 `installer.iss`（Inno Setup 脚本），装了
-> [Inno Setup](https://jrsoftware.org/isinfo.php) 可以用 `ISCC.exe installer.iss` 出包。
+产物在 `dist/`。它只负责「起服务 + 开浏览器」，真正的下载/分析逻辑
+跑在 `app.py` 里，所以体积只有 8MB 左右。
 
 ## Cookies 说明
 
@@ -109,20 +87,16 @@ YouTube 偶尔触发机器人验证，需要登录态。本工具提供两种方
 
 ```
 app.py                  Web 服务 + 所有 API（入口，--open 自动开浏览器）
-desktop.py              桌面窗口封装
-launcher_gui.py         网页版启动器（8MB，双击起服务 + 开浏览器）
+launcher_gui.py         双击启动器（8MB，起服务 + 开浏览器）
 analyzer.py             BPM / 调式分析（Essentia 主 + librosa 兜底）
 audio_downloader_mcp.py MCP Server（23 个工具，带 annotations）
 cli.py                  命令行客户端（JSON 输出）
 get_cookies.py          自动获取 cookies 脚本
 tagger.py               ID3 标签读写
 index.html              前端界面
-desktop.spec            PyInstaller 打包配置（桌面版）
-installer.py            自制安装向导（单文件安装包）
-installer.iss           Inno Setup 脚本（备选）
-upx_pack.py             体积压缩脚本
+start.bat               源码启动脚本
 tools/essentia/         Essentia 官方 Windows 二进制（BPM/调式分析）
-tools/ffmpeg/           ffmpeg + ffprobe（需自行放入，见上文）
+tools/ffmpeg/           ffmpeg + ffprobe（需自行放入，见下文）
 ```
 
 ## 给 Agent 用：MCP 与命令行
@@ -222,7 +196,6 @@ tools/ffmpeg/ffprobe.exe
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) — Unlicense
 - [FFmpeg](https://ffmpeg.org/) — LGPL/GPL（取决于构建）
 - [librosa](https://librosa.org/) — ISC
-- [pywebview](https://pywebview.flowrl.com/) — BSD
 
 ## 致谢
 
