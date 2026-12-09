@@ -3,7 +3,7 @@
 ; 输出：installer_output\音频下载器_Setup.exe
 
 #define AppName "音频下载器"
-#define AppVersion "1.0.0"
+#define AppVersion "1.0.1"
 #define AppPublisher "音频下载器 开源社区"
 #define AppExeName "音频下载器.exe"
 #define SourceDir "_install_src"
@@ -50,6 +50,8 @@ Name: "quicklaunchicon"; Description: "创建快速启动栏快捷方式"; Group
 ; 主程序与运行库
 Source: "{#SourceDir}\{#AppExeName}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\_internal\*"; DestDir: "{app}\_internal"; Flags: ignoreversion recursesubdirs createallsubdirs
+; 可写的 tools：node 运行时 + bgutil PO Token 插件（YouTube 风控需要）
+Source: "{#SourceDir}\tools\*"; DestDir: "{app}\tools"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist
 ; 使用说明
 Source: "README.md"; DestDir: "{app}"; DestName: "README.md"; Flags: ignoreversion
 

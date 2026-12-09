@@ -59,8 +59,34 @@ def ytdlp_version() -> str:
 
 # ---- 路径解析：兼容"源码运行"与"PyInstaller 打包"两种形态 ----
 FROZEN = bool(getattr(sys, "frozen", False))
+
+
+def _resolve_res_dir() -> Path:
+    """资源目录（index.html、tools/ 等只读内容）
+
+    不依赖 sys.frozen —— 实测 PyInstaller 6.x 的 onedir 模式下
+    _MEIPASS / frozen 都不一定按预期存在，而 __file__ 会指向**打包机器的
+    源码目录**，导致装到别人电脑上找不到 index.html 和 tools。
+
+    改为按 exe 位置反查：exe 同级有 _internal/index.html 就认为打包版。
+    """
+    mp = getattr(sys, "_MEIPASS", None)
+    if mp:
+        p = Path(mp)
+        if (p / "index.html").exists():
+            return p
+    try:
+        exe_dir = Path(sys.executable).resolve().parent
+        for c in (exe_dir / "_internal", exe_dir):
+            if (c / "index.html").exists():
+                return c
+    except Exception:
+        pass
+    return Path(__file__).resolve().parent
+
+
 # _MEIPASS：PyInstaller 解包出的临时只读资源目录（index.html 等）
-RES_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+RES_DIR = _resolve_res_dir()
 # APP_DIR：exe/脚本 所在目录，用来放 downloads / cookies / tools 这些可写文件
 APP_DIR = (Path(sys.executable).resolve().parent if FROZEN
            else Path(__file__).resolve().parent)
@@ -144,17 +170,31 @@ def yt_hardening_opts():
 
 
 def resolve_ffmpeg():
-    """PATH 里有 ffmpeg 就用 PATH 的，否则用随包的 imageio-ffmpeg
+    """返回 ffmpeg 所在位置：目录（含 ffmpeg+ffprobe）或 None（用 PATH）
 
-    注意：imageio_ffmpeg.get_ffmpeg_exe() 内部会 **起子进程跑 -version 验证**，
-    实测 1.2-1.6 秒，是启动耗时第二大的单项。这里先按已知布局直接拼路径
-    （1000 次 is_file() 只要 7ms），只有猜不到才回退到官方 API。
+    为什么优先返回随包的完整目录：
+      imageio-ffmpeg 只给 ffmpeg.exe，**不含 ffprobe**。
+      处理 YouTube 的 webm/opus 时 yt-dlp 必须用 ffprobe 探测源编码，
+      缺了会报 `unable to obtain file audio codec with ffprobe` 直接失败。
+      所以 tools/ffmpeg/ 里同时放 ffmpeg + ffprobe，把**目录**交给 yt-dlp，
+      它会自己在目录里找这两个程序。
+
+    为什么不单独传 ffmpeg.exe 文件路径：
+      传文件时 yt-dlp 只认那一个程序；传目录才会连 ffprobe 一起找。
     """
+    # 1) 随包的完整组合（ffmpeg + ffprobe 都在才算数）
+    for d in (RES_DIR / "tools" / "ffmpeg",
+              RES_DIR.parent / "tools" / "ffmpeg"):
+        if (d / "ffmpeg.exe").exists() and (d / "ffprobe.exe").exists():
+            return str(d)
+
+    # 2) PATH 里有 ffmpeg 就用 PATH 的
     if shutil.which("ffmpeg"):
         return None
-    # 1) 已知布局：ffmpeg 就在 imageio_ffmpeg/binaries/ 下，文件名带版本号
-    bins = [RES_DIR / "imageio_ffmpeg" / "binaries"]   # 打包版（_MEIPASS）
-    try:                                               # 源码版（site-packages）
+
+    # 3) 只有 imageio-ffmpeg 的裸 ffmpeg（没有 ffprobe，只能处理 m4a 这类）
+    bins = [RES_DIR / "imageio_ffmpeg" / "binaries"]
+    try:
         import imageio_ffmpeg as _iff
         bins.append(Path(_iff.__file__).parent / "binaries")
     except Exception:
@@ -163,7 +203,6 @@ def resolve_ffmpeg():
         if d.is_dir():
             for p in sorted(d.glob("ffmpeg-*.exe")):
                 return str(p)
-    # 2) 都不匹配才回退官方 API（内部起子进程验证，慢 1.2s 但最可靠）
     try:
         import imageio_ffmpeg
         return imageio_ffmpeg.get_ffmpeg_exe()
@@ -420,6 +459,12 @@ def api_config():
         "download_dir": str(DOWNLOAD_DIR),
         "yt_dlp": ytdlp_version(),
         "cookies": COOKIE_FILE.exists(),
+        # 打包环境诊断：确认资源目录解析对不对
+        "res_dir": str(RES_DIR),
+        "app_dir": str(APP_DIR),
+        "sys_exe": sys.executable,
+        "meipass": getattr(sys, "_MEIPASS", None),
+        "frozen": FROZEN,
     })
 
 
@@ -496,9 +541,28 @@ def youtube_reachable(timeout=5):
         return False
 
 
+def is_radio_url(url):
+    """是不是 YouTube Radio（无限电台）链接
+
+    `watch?v=X&list=RDX&start_radio=1` 这种：list 是 RD 开头（Radio），
+    内容是无限动态推荐的，不该当播放列表整锅拉下来。
+    """
+    low = (url or "").lower()
+    return ("start_radio" in low) or ("list=rd" in low)
+
+
 def host_reachable(url, timeout=3):
-    """探测目标站点对应端口：通则直连（国内站点），不通才走代理（YouTube 等）"""
+    """探测目标站点能否真正直连：TCP 通 **且** TLS 握手成功才算通
+
+    为什么不能只测 TCP：
+      YouTube 的 443 端口 TCP 是能连上的（连接建立只要几十毫秒），
+      但随后的 TLS 握手会被中间设备重置。只测 TCP 会误判成"可以直连"，
+      于是不去走代理，最后把 yt-dlp 的
+      `SSL: UNEXPECTED_EOF_WHILE_READING` / `ConnectionResetError 10054`
+      原样抛给用户 —— 用户根本看不出来是"该开代理了"。
+    """
     import socket
+    import ssl
     from urllib.parse import urlparse
     try:
         parsed = urlparse(url)
@@ -506,8 +570,21 @@ def host_reachable(url, timeout=3):
         if not host:
             return False
         port = parsed.port or (443 if parsed.scheme != "http" else 80)
-        socket.create_connection((host, port), timeout=timeout)
-        return True
+        sock = socket.create_connection((host, port), timeout=timeout)
+        try:
+            if port == 443 or parsed.scheme == "https":
+                # 真实 TLS 握手，能识别中间设备干扰
+                ctx = ssl.create_default_context()
+                ctx.wrap_socket(sock, server_hostname=host).close()
+            else:
+                sock.close()
+            return True
+        except Exception:
+            try:
+                sock.close()
+            except Exception:
+                pass
+            return False
     except OSError:
         return False
 
@@ -609,11 +686,19 @@ def detect_proxy(force=False):
             candidates.append((v, f"环境变量 {var}"))
             break
 
-    # 并行验证，第一个真正能连通 YouTube 的胜出
+    # 分两组：http 优先，socks 兜底。
+    # 为什么不是一锅并行：ffmpeg 只认 http 代理（片段切割时 yt-dlp 会把 URL
+    # 交给 ffmpeg 自己下载），socks5 到了 ffmpeg 那层就用不了。
+    # 一锅并行时 socks5 常常先验证成功，反而选了个 ffmpeg 用不了的。
+    http_cands = [c for c in candidates if not c[0].startswith("socks")]
+    socks_cands = [c for c in candidates if c[0].startswith("socks")]
+
     result = (None, None)
-    if candidates:
-        with ThreadPoolExecutor(max_workers=len(candidates)) as ex:
-            futs = {ex.submit(verify_proxy, p): (p, s) for p, s in candidates}
+    for group in (http_cands, socks_cands):
+        if not group or result[0]:
+            continue
+        with ThreadPoolExecutor(max_workers=len(group)) as ex:
+            futs = {ex.submit(verify_proxy, p): (p, s) for p, s in group}
             for fut in as_completed(futs):
                 if fut.result():
                     result = futs[fut]
@@ -730,7 +815,10 @@ def api_info():
     opts = {
         "quiet": True,
         "no_warnings": True,
-        "noplaylist": False,
+        # YouTube Radio（list=RD… / start_radio=1）是无限动态列表，
+        # 当播放列表解析会去拉 youtube:tab API，既慢又容易失败。
+        # 这种链接一律按单视频处理 —— 用户粘的本来也就是那一个视频。
+        "noplaylist": is_radio_url(url),
         "extract_flat": "in_playlist",  # 播放列表只取列表，不逐个解析
         "socket_timeout": 30,
         "http_headers": {"User-Agent": BROWSER_UA},

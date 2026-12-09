@@ -30,6 +30,11 @@ datas += collect_data_files("_soundfile_data")
 for f in (ROOT / "tools" / "essentia").glob("*"):
     if f.is_file():
         datas.append((str(f), "tools/essentia"))
+# ffmpeg + ffprobe 完整组合：处理 YouTube 的 webm/opus 必须有 ffprobe，
+# imageio-ffmpeg 只给 ffmpeg 不给 ffprobe，会报 "unable to obtain codec"
+for f in (ROOT / "tools" / "ffmpeg").glob("*"):
+    if f.is_file():
+        datas.append((str(f), "tools/ffmpeg"))
 
 hiddenimports = [
     "waitress",
@@ -52,6 +57,10 @@ hiddenimports = [
     # get_cookies.py 用 CDP 读浏览器 cookie
     "get_cookies",
     "websocket",
+    # SOCKS5 代理支持：yt-dlp 走 socks5:// 时需要 PySocks，
+    # 不显式收集的话打包版会报 [Errno 22] Invalid argument
+    "socks",
+    "sockshandler",
     # librosa 分析链：numba/llvmlite 走 JIT，必须显式收集
     "librosa",
     "numba",
