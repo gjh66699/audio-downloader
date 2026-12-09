@@ -21,8 +21,8 @@ Pick one from [Releases](../../releases):
 
 | File | Notes |
 |---|---|
-| `音频下载器_Setup_1.0.1.exe` | **Recommended**. Single-file installer (236 MB). Creates desktop / Start-menu shortcuts; uninstall via Settings → Apps |
-| `音频下载器_1.0.1_绿色版.zip` | Portable build — unzip anywhere and run `音频下载器.exe` |
+| `audio-downloader-setup-v1.0.1.exe` | **Recommended**. Single-file installer (236 MB). Creates desktop / Start-menu shortcuts; uninstall via Settings → Apps |
+| `audio-downloader-portable-v1.0.1.zip` | Portable build — unzip anywhere and run `音频下载器.exe` |
 
 Installs to `%LOCALAPPDATA%\Programs\音频下载器` — **no admin rights required**.
 
