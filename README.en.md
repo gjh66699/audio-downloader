@@ -17,16 +17,14 @@ No Python installation, no environment setup — just download the installer and
 
 ## Download & Install
 
-Pick either from [Releases](../../releases):
+Pick one from [Releases](../../releases):
 
-| Form | File | Notes |
-|---|---|---|
-| **Portable** (recommended) | `audio-downloader-1.0.1-portable.zip` | Unzip anywhere, run `音频下载器.exe`. Ships with ffprobe, YouTube works out of the box |
-| Installer | `audio-downloader-setup-v1.0.0.exe` | Older installer (v1.0.0), no ffprobe — YouTube may fail |
+| File | Notes |
+|---|---|
+| `音频下载器_Setup_1.0.1.exe` | **Recommended**. Single-file installer (236 MB). Creates desktop / Start-menu shortcuts; uninstall via Settings → Apps |
+| `音频下载器_1.0.1_绿色版.zip` | Portable build — unzip anywhere and run `音频下载器.exe` |
 
-> The v1.0.1 installer is not published: building it requires Inno Setup, which
-> cannot be installed in the current build environment. To build one yourself,
-> install [Inno Setup](https://jrsoftware.org/isinfo.php) then run `ISCC.exe installer.iss`.
+Installs to `%LOCALAPPDATA%\Programs\音频下载器` — **no admin rights required**.
 
 ## Run from source
 

@@ -17,17 +17,14 @@
 
 ## 下载与安装
 
-到 [Releases](../../releases) 任选其一：
+到 [Releases](../../releases) 下载：
 
-| 形式 | 文件 | 说明 |
-|---|---|---|
-| **绿色版**（推荐） | `音频下载器_1.0.1_绿色版.zip` | 解压到任意目录，双击 `音频下载器.exe` 即用。含 ffprobe，YouTube 可直接下载 |
-| 安装版 | `audio-downloader-setup-v1.0.0.exe` | 旧版安装包（v1.0.0），不含 ffprobe，YouTube 可能失败 |
+| 文件 | 说明 |
+|---|---|
+| `音频下载器_Setup_1.0.1.exe` | **推荐**。单文件安装包（236MB），双击安装，自动建桌面/开始菜单快捷方式，可在「设置 → 应用」卸载 |
+| `音频下载器_1.0.1_绿色版.zip` | 免安装版，解压到任意目录双击 `音频下载器.exe` |
 
-绿色版解压后建议双击 `创建桌面快捷方式.cmd` 生成桌面图标。
-
-> 安装版 v1.0.1 暂未提供：打包需要 Inno Setup，当前构建环境无法安装。
-> 想自己出安装包的话，装好 [Inno Setup](https://jrsoftware.org/isinfo.php) 后执行 `ISCC.exe installer.iss` 即可。
+安装到 `%LOCALAPPDATA%\Programs\音频下载器`，**不需要管理员权限**。
 
 ## 从源码运行
 
