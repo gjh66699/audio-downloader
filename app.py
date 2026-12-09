@@ -96,6 +96,25 @@ DOWNLOAD_DIR = Path(os.environ.get("YT_AUDIO_DOWNLOAD_DIR", BASE_DIR / "download
 DOWNLOAD_DIR.mkdir(parents=True, exist_ok=True)
 COOKIE_FILE = BASE_DIR / "cookies.txt"
 
+# pythonw（无控制台）启动时 sys.stdout 是 None，任何 print() 都会直接抛异常。
+# 网页版就是用 pythonw 起的，所以这里把输出接到 web.log，既能跑又留排查线索。
+if sys.stdout is None:
+    try:
+        _logf = open(BASE_DIR / "web.log", "a", encoding="utf-8", buffering=1)
+        sys.stdout = _logf
+        if sys.stderr is None:
+            sys.stderr = _logf
+        print("\n" + "=" * 40)
+    except Exception:
+        class _Silent:
+            def write(self, *_a, **_k):
+                pass
+
+            def flush(self):
+                pass
+        sys.stdout = _Silent()
+        sys.stderr = sys.stdout
+
 # --- JS 运行时（yt-dlp 解 YouTube n-challenge 必需）---
 # 优先级：随包 tools/ > WorkBuddy 托管的 node > PATH 里的 deno/node
 TOOLS_DIR = BASE_DIR / "tools"
@@ -183,10 +202,13 @@ def resolve_ffmpeg():
       传文件时 yt-dlp 只认那一个程序；传目录才会连 ffprobe 一起找。
     """
     # 1) 随包的完整组合（ffmpeg + ffprobe 都在才算数）
+    #    返回 **ffmpeg.exe 的文件路径**，不返回目录 ——
+    #    yt-dlp 从文件路径能自动在同目录找到 ffprobe；
+    #    传目录在部分版本/调用路径下会被判定成「ffmpeg 未安装」。
     for d in (RES_DIR / "tools" / "ffmpeg",
               RES_DIR.parent / "tools" / "ffmpeg"):
         if (d / "ffmpeg.exe").exists() and (d / "ffprobe.exe").exists():
-            return str(d)
+            return str(d / "ffmpeg.exe")
 
     # 2) PATH 里有 ffmpeg 就用 PATH 的
     if shutil.which("ffmpeg"):
@@ -1320,19 +1342,46 @@ def _cors(resp):
     return resp
 
 
+def _probe_own_service(port, timeout=1.5):
+    """8000 端口上跑的是不是本程序（用于单实例复用）"""
+    import json
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/config",
+                                    timeout=timeout) as r:
+            if r.status != 200:
+                return False
+            d = json.loads(r.read().decode("utf-8", "ignore"))
+            return bool(d.get("ok")) and "yt_dlp" in d
+    except Exception:
+        return False
+
+
 if __name__ == "__main__":
     import socket
+    import webbrowser
+
+    OPEN_BROWSER = "--open" in sys.argv
 
     print(" * 下载目录:", DOWNLOAD_DIR)
     print(" * ffmpeg:", shutil.which("ffmpeg") or FFMPEG or "未找到!")
     print(" * yt-dlp:", ytdlp_version())
+
+    # ---- 已有实例就直接复用，别再起第二个 ----
+    # 网页版双击快捷方式时经常已经有一个服务在跑，这时候只要把浏览器打开就行。
+    PORT_BASE, PORT_TRIES = 8000, 20
+    if _probe_own_service(PORT_BASE):
+        url = f"http://127.0.0.1:{PORT_BASE}"
+        print(f" * 已有实例在运行，直接复用：{url}")
+        if OPEN_BROWSER:
+            webbrowser.open(url)
+        sys.exit(0)
 
     # ---- 单实例保护 + 端口自动顺延 ----
     # Windows 的 SO_REUSEADDR 允许两个进程同时绑定同一端口（waitress 默认会设），
     # 双实例并存会导致连接被随机分走、页面报 "Failed to fetch"。
     # 这里先手动绑定（不设 SO_REUSEADDR，重复绑定必失败），从根上杜绝双开；
     # 8000 被别的程序占了就往后顺延，不再直接退出。
-    PORT_BASE, PORT_TRIES = 8000, 20
     sock = None
     port = PORT_BASE
     for _p in range(PORT_BASE, PORT_BASE + PORT_TRIES):
@@ -1352,6 +1401,10 @@ if __name__ == "__main__":
 
     url = f"http://127.0.0.1:{port}"
     print(f" * 打开 {url}")
+
+    # 网页版：服务就绪前 2 秒再把浏览器叫起来，免得打开是空白页
+    if OPEN_BROWSER:
+        threading.Timer(2.0, lambda: webbrowser.open(url)).start()
 
     # 后台预热 librosa 的 numba JIT：不预热的话第一次分析要多等 8 秒。
     # 先让 serve 把循环跑起来再预热，别跟首屏抢 CPU。
