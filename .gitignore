@@ -56,3 +56,7 @@ desktop.ini
 # ============ 第三方大体积二进制（不进仓库，打包时自备）============
 # ffprobe 单文件 128MB，超过 GitHub 单文件 100MB 限制
 tools/ffmpeg/
+
+# 本机运行时产物（含本地绝对路径，不进仓库）
+settings.json
+web.log
