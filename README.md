@@ -96,6 +96,7 @@ tagger.py               ID3 标签读写
 index.html              前端界面
 start.bat               源码启动脚本
 tools/mcp_install.py    通用 MCP 安装器（一条命令配到所有 agent）
+tools/make_lnk.py       创建 Windows 快捷方式（COM 被拦时的替代方案）
 docs/MCP-配置适配.md     各家 agent 的 MCP 格式对照与手动示例
 tools/essentia/         Essentia 官方 Windows 二进制（BPM/调式分析）
 tools/ffmpeg/           ffmpeg + ffprobe（需自行放入，见下文）
