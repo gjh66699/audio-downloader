@@ -98,6 +98,7 @@ tagger.py               ID3 tag reading/writing
 index.html              Frontend UI
 start.bat               Source launch script
 tools/mcp_install.py    Universal MCP installer (one command for every agent)
+tools/make_lnk.py       Create Windows shortcuts (fallback when COM is blocked)
 docs/MCP-配置适配.md      Agent MCP format matrix and manual examples
 tools/essentia/         Official Essentia Windows binary (BPM/key analysis)
 tools/ffmpeg/           ffmpeg + ffprobe (supply your own, see above)
