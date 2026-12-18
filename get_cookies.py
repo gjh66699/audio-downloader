@@ -56,6 +56,19 @@ BROWSER_PATHS = {
 # 用来判断"登录完成"的 cookie 名（任意一个出现就算登录了）
 LOGIN_COOKIES = {"SID", "__Secure-3PSID", "__Secure-1PSID", "3PSID"}
 
+
+def _yt_logged_in(cookies) -> bool:
+    """是否真的登进了 YouTube
+
+    不能只看 SID：Google 账号一登完 SID 就出现，但那时还没跳回 youtube.com，
+    YouTube 侧的 LOGIN_INFO（登录态标志）还没下发，导出的 cookie 下不了视频。
+    所以要求 youtube.com 域名下出现 LOGIN_INFO 才算完成。
+    """
+    for c in cookies:
+        if c.get("name") == "LOGIN_INFO" and "youtube.com" in c.get("domain", ""):
+            return True
+    return False
+
 LOGIN_URL = "https://accounts.google.com/ServiceLogin?service=youtube&continue=https://www.youtube.com/"
 
 
@@ -102,9 +115,10 @@ def _netscape(cookies: list[dict]) -> str:
             continue
         domain = c.get("domain", "")
         path = c.get("path", "/") or "/"
-        # Netscape: 域名以点开头时 httpOnly 列为 TRUE
-        host_only = bool(c.get("hostOnly", False))
-        include_sub = "FALSE" if host_only else "TRUE"
+        # Netscape 规范：第二列「是否含子域」必须和「域名是否以点开头」一致，
+        # 否则 Python cookiejar 解析会 assert 失败（accounts.google.com 就是这种：
+        # 域名没点但 hostOnly=False）。所以按域名有没有点来决定这一列。
+        include_sub = "TRUE" if domain.startswith(".") else "FALSE"
         expires = int(c.get("expires", -1) or -1)
         if expires < 0:
             expires = 0
@@ -211,7 +225,7 @@ def fetch_cookies(
                     picked = cookies
                 names = {c.get("name") for c in picked}
 
-                if not wait_for_login or (names & LOGIN_COOKIES):
+                if not wait_for_login or _yt_logged_in(picked):
                     if not picked:
                         # 浏览器开到了空白页，还没加载任何站点 —— 再等等
                         time.sleep(1)

@@ -19,6 +19,15 @@ from urllib.parse import urlparse
 
 # 分析用的 librosa/numpy 走 BLAS 多线程，默认会吃满所有核，
 # 和下载线程抢 CPU 导致下载变慢。这里限制到 2 线程（必须在 import numpy 之前设）。
+# 宿主（WorkBuddy 桌面壳）会往 NODE_OPTIONS 里塞 --require=...node-language-shim.cjs。
+# yt-dlp 启动 node 解 YouTube n 签名时带 --experimental-permission（默认拒绝一切文件读取），
+# 这个注入的 --require 会让 node 直接 ERR_ACCESS_DENIED 退出 →
+# 「n challenge solving failed」→ 带 cookies 时反而报 "The page needs to be reloaded."。
+# 只摘掉带强加载开关的 NODE_OPTIONS，其它环境变量一律不动。
+_nopt = os.environ.get("NODE_OPTIONS") or ""
+if any(f in _nopt for f in ("--require", "--import", "--loader", "--experimental-loader")):
+    os.environ.pop("NODE_OPTIONS", None)
+
 os.environ.setdefault("OMP_NUM_THREADS", "2")
 os.environ.setdefault("MKL_NUM_THREADS", "2")
 os.environ.setdefault("NUMEXPR_NUM_THREADS", "2")
