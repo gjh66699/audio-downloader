@@ -1255,6 +1255,7 @@
           <div class="seg" id="seg-format">
             <button data-v="mp3" class="on">MP3</button>
             <button data-v="wav">WAV</button>
+            <button data-v="mp4">MP4</button>
           </div>
         </div>
         <div>
@@ -1830,7 +1831,8 @@ function initSeg(id, cb) {
 }
 initSeg('seg-format', v => {
   curFmt = v;
-  $('seg-quality').classList.toggle('off', v === 'wav');
+  // WAV / MP4 没有码率可选（MP4 走最高画质，码率选项不适用）
+  $('seg-quality').classList.toggle('off', v === 'wav' || v === 'mp4');
 });
 initSeg('seg-quality', v => curQuality = v);
 initSeg('seg-scope', v => {
@@ -2292,6 +2294,7 @@ async function loadFiles(opts) {
   if (!(opts && opts.noAuto)) autoAnalyzeMissing(d.files);
   box.innerHTML = d.files.map((f, i) => {
     const isWav = /\.wav$/i.test(f.name);
+    const extUp = ((f.name.match(/\.([a-z0-9]+)$/i) || [])[1] || 'mp3').toUpperCase();
     const q = encodeURIComponent(f.name);
     const bits = [];
     if (f.bpm) bits.push('<span class="kv bpm">' + f.bpm + ' BPM</span>');
@@ -2301,7 +2304,7 @@ async function loadFiles(opts) {
       <span class="idx">${String(i + 1).padStart(2, '0')}</span>
       <div class="fmain">
         <div class="name">${esc(f.name)}</div>
-        <div class="info">${isWav ? 'WAV' : 'MP3'} / ${fmtSize(f.size)} / ${fmtTime(f.mtime)}</div>
+        <div class="info">${extUp} / ${fmtSize(f.size)} / ${fmtTime(f.mtime)}</div>
         <div class="meta-row">
           ${bits.join('')}
           <span class="kv pending" id="an-${i}" style="cursor:pointer" title="${esc(T('files.bpm.tip'))}"

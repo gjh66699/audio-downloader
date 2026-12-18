@@ -8,7 +8,7 @@ Runs locally, driven from your browser — no desktop app, nothing to install.
 
 ## Features
 
-- **Multi-site downloading** — Bilibili, NetEase Cloud Music, YouTube, Douyin
+- **Multi-site downloading** — Bilibili, NetEase Cloud Music, YouTube, Douyin; saves audio as MP3 / WAV and **video as MP4** (h264 + aac for maximum compatibility)
 - **BPM + key detection** — Powered by the official [Essentia](https://essentia.upf.edu/) engine (RhythmExtractor2013 + KeyExtractor/edma), outputs BPM, key, and Camelot code
 - **Drag & drop analysis** — Drop a local audio file into the window to get BPM/key without downloading anything
 - **ID3 tagging** — Automatically writes title, artist, BPM, key, and cover art

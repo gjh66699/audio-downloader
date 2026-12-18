@@ -232,7 +232,7 @@ def download_audio(
 
     Args:
         url: 视频链接
-        format: mp3 或 wav
+        format: mp3 / wav（音频）或 mp4（视频，最高画质）
         quality: mp3 码率 128/192/320
         clip_start: 片段起点，如 "1:30"，留空表示整段
         clip_end: 片段终点，如 "2:00"
@@ -301,7 +301,7 @@ def download_batch(
 
     Args:
         urls: 链接列表
-        format: mp3 或 wav
+        format: mp3 / wav（音频）或 mp4（视频，最高画质）
         quality: mp3 码率
         proxy: 手动指定代理；留空自动探测
     """

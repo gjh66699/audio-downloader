@@ -8,7 +8,7 @@
 
 ## 功能
 
-- **多站点下载**：B站、网易云音乐、YouTube、抖音
+- **多站点下载**：B站、网易云音乐、YouTube、抖音；音频存 MP3 / WAV，**视频存 MP4**（h264 + aac，通用性好）
 - **BPM + 调式分析**：采用 [Essentia](https://essentia.upf.edu/) 官方分析引擎（RhythmExtractor2013 + KeyExtractor/edma），输出 BPM、调式、Camelot 编号
 - **拖拽分析**：把本地音频拖进窗口即可测 BPM/调式，不下载也能用
 - **ID3 标签**：自动写入标题、歌手、BPM、调式、封面

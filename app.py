@@ -392,6 +392,15 @@ def run_task(tid, url, fmt, quality, proxy, start=None, end=None):
         try:
             from yt_dlp.postprocessor.ffmpeg import FFmpegPostProcessor
             FFmpegPostProcessor._ffmpeg_location.set(FFMPEG)
+            # 预热 ffmpeg 版本探测：yt-dlp 的 FFmpegFD.available() 依赖一次
+            # `ffmpeg -bsfs` 子进程探测；冷启动时第一次可能瞬时失败（被安全软件
+            # 拦一下之类），失败结果会被 yt-dlp 的类级缓存记住 → 后续一直判 False。
+            # 这里先探一次，失败就再试，把结果稳住，免得第一次下载报
+            # "ffmpeg is not installed"。
+            try:
+                FFmpegPostProcessor()._version  # noqa: B018 — 触发探测
+            except Exception:
+                pass
         except Exception:
             pass
     # 可重试的错误特征：CDN 抽风 / 网络抖动 / ffmpeg 读取中断等瞬时问题
@@ -424,8 +433,14 @@ def run_task(tid, url, fmt, quality, proxy, start=None, end=None):
             if start is not None or end is not None:
                 lo = start or 0.0
                 seg_suffix = " [%s-%s]" % (fmt_clip(lo, True), fmt_clip(end, True))
+            is_video = fmt == "mp4"
             opts = {
-                "format": "bestaudio/best",
+                # 视频：优先 mp4 视频轨 + m4a 音轨，用 ffmpeg 合并成一个 mp4
+                # 视频：优先 H.264(avc1) 的 mp4 —— 兼容性最好（Windows 自带播放器/剪辑软件都认）；
+                # av01/vp9 虽然在 mp4 里也能装，但很多播放器放不了。
+                "format": ("bestvideo[ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/"
+                           "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best"
+                           if is_video else "bestaudio/best"),
                 "outtmpl": str(DOWNLOAD_DIR / ("%(title)s" + seg_suffix + ".%(ext)s")),
                 # 不用 restrictfilenames：否则中文标题会被替换成下划线；
                 # yt-dlp 默认仍会清除 Windows 非法字符
@@ -441,15 +456,22 @@ def run_task(tid, url, fmt, quality, proxy, start=None, end=None):
                 "writethumbnail": fmt == "mp3",
                 "http_headers": {"User-Agent": BROWSER_UA},
                 "progress_hooks": [make_progress_hook(tid)],
-                "postprocessors": [
-                    {
-                        "key": "FFmpegExtractAudio",
-                        "preferredcodec": fmt,
-                        "preferredquality": quality if fmt == "mp3" else "0",
-                    },
-                    {"key": "FFmpegMetadata", "add_metadata": True},
-                ] + ([{"key": "EmbedThumbnail"}] if fmt == "mp3" else []),
+                "postprocessors": (
+                    # 视频：只合并音视频轨 + 写元数据，不做音频提取
+                    [{"key": "FFmpegMetadata", "add_metadata": True}]
+                    if is_video else
+                    [
+                        {
+                            "key": "FFmpegExtractAudio",
+                            "preferredcodec": fmt,
+                            "preferredquality": quality if fmt == "mp3" else "0",
+                        },
+                        {"key": "FFmpegMetadata", "add_metadata": True},
+                    ] + ([{"key": "EmbedThumbnail"}] if fmt == "mp3" else [])
+                ),
             }
+            if is_video:
+                opts["merge_output_format"] = "mp4"
             # 显式设置 proxy：未填写时空字符串表示强制直连，
             # 避免继承环境变量里可能连不通的代理
             opts["proxy"] = proxy or ""
@@ -514,6 +536,11 @@ def run_task(tid, url, fmt, quality, proxy, start=None, end=None):
             return
         except Exception as e:
             last_err = str(e)[:600]
+            try:
+                import traceback
+                traceback.print_exc()
+            except Exception:
+                pass
             _clean_partials()
             if attempt == 2 or not any(k in last_err for k in RETRYABLE):
                 set_task(tid, status="error", error=last_err)
@@ -1051,8 +1078,8 @@ def api_download():
 
     if not url:
         return jsonify({"ok": False, "error": "请输入视频链接"}), 400
-    if fmt not in ("mp3", "wav"):
-        return jsonify({"ok": False, "error": "格式仅支持 mp3 / wav"}), 400
+    if fmt not in ("mp3", "wav", "mp4"):
+        return jsonify({"ok": False, "error": "格式仅支持 mp3 / wav / mp4"}), 400
     if not re.match(r"https?://", url, re.I):
         return jsonify({"ok": False, "error": "链接格式不正确（需以 http(s):// 开头）"}), 400
 
@@ -1103,8 +1130,8 @@ def api_batch():
 
     if not urls:
         return jsonify({"ok": False, "error": "没有可下载的链接"}), 400
-    if fmt not in ("mp3", "wav"):
-        return jsonify({"ok": False, "error": "格式仅支持 mp3 / wav"}), 400
+    if fmt not in ("mp3", "wav", "mp4"):
+        return jsonify({"ok": False, "error": "格式仅支持 mp3 / wav / mp4"}), 400
 
     added, skipped = [], []
     for u in urls:
@@ -1492,12 +1519,17 @@ def _cors(resp):
 
 
 def _probe_own_service(port, timeout=1.5):
-    """8000 端口上跑的是不是本程序（用于单实例复用）"""
+    """8000 端口上跑的是不是本程序（用于单实例复用）
+
+    注意：必须显式禁用代理。urllib 默认会读系统代理设置，
+    本机回环地址一旦被塞进代理就会连不上，导致"明明有实例却探测不到"，
+    于是新进程继续往下走、绑端口失败、挂成一个僵尸进程。
+    """
     import json
     import urllib.request
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/config",
-                                    timeout=timeout) as r:
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f"http://127.0.0.1:{port}/api/config", timeout=timeout) as r:
             if r.status != 200:
                 return False
             d = json.loads(r.read().decode("utf-8", "ignore"))
