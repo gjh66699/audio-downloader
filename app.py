@@ -466,7 +466,13 @@ def run_task(tid, url, fmt, quality, proxy, start=None, end=None):
                 "http_headers": {"User-Agent": BROWSER_UA},
                 "progress_hooks": [make_progress_hook(tid)],
                 "postprocessors": (
-                    # 视频：只合并音视频轨 + 写元数据，不做音频提取
+                    # 视频：只合并音视频轨 + 写元数据，不做音频提取。
+                    # 裁片段时要关掉章节写入 —— 否则 YouTube 的章节（整条视频的时间轴）
+                    # 会被写成一条 bin_data 章节轨，mvhd 时长变成原视频总长
+                    # （播放器显示好几十分钟，实际内容只有 20 秒）。
+                    [{"key": "FFmpegMetadata", "add_metadata": True,
+                      "add_chapters": False}]
+                    if is_video and (start is not None or end is not None) else
                     [{"key": "FFmpegMetadata", "add_metadata": True}]
                     if is_video else
                     [
