@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>音视频下载 · Logo 动画方案</title>
+<style>
+  :root { --sunset:#ff7a17; --ink:#f5f5f5; --mute:#8a8a8a; --bg:#0b0b0b; --card:#131313; --line:#232323; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+         padding:42px 34px 70px; }
+  h1 { font-size:24px; font-weight:600; margin:0 0 6px; }
+  .sub { color:var(--mute); font-size:13.5px; margin-bottom:30px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:20px; max-width:1320px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:20px 18px 18px;
+          display:flex; flex-direction:column; gap:12px; }
+  .stage { width:170px; height:170px; margin:2px auto 0; }
+  .stage svg.lg { width:100%; height:100%; display:block; filter:drop-shadow(0 8px 22px rgba(0,0,0,.55)); }
+  .title { font-size:14.5px; font-weight:600; display:flex; align-items:center; gap:8px; }
+  .num { font-size:11.5px; color:var(--sunset); border:1px solid rgba(255,122,23,.4); border-radius:999px; padding:1px 7px; }
+  .desc { font-size:12.5px; color:var(--mute); line-height:1.6; }
+  .persp { width:100%; height:100%; perspective:900px; }
+  .persp svg { transform-style:preserve-3d; }
+
+  .lg .bar, .lg .ring, .lg .ripple { transform-box:fill-box; transform-origin:center; }
+
+  /* 01 均衡器跳动 */
+  .a .bar { animation:barBounce 1.05s ease-in-out infinite; }
+  .a .bar:nth-of-type(1) { animation-delay:-.28s; animation-duration:1.15s; }
+  .a .bar:nth-of-type(2) { animation-delay:-.55s; }
+  .a .bar:nth-of-type(3) { animation-delay:-.06s; animation-duration:.95s; }
+  .a .bar:nth-of-type(4) { animation-delay:-.78s; }
+  .a .bar:nth-of-type(5) { animation-delay:-.40s; animation-duration:1.2s; }
+  .a .ring { animation:ringBreath 2.6s ease-in-out infinite; }
+
+  /* 02 声波扩散（中间先动，向两侧传） */
+  .b .bar { animation:barBounce 1.25s ease-in-out infinite; }
+  .b .bar:nth-of-type(3) { animation-delay:0s; }
+  .b .bar:nth-of-type(2), .b .bar:nth-of-type(4) { animation-delay:.13s; }
+  .b .bar:nth-of-type(1), .b .bar:nth-of-type(5) { animation-delay:.26s; }
+  .b .ring { animation:ringBreath 2.5s ease-in-out infinite; }
+
+  /* 03 同步呼吸 */
+  .c .bar { animation:syncBreath 1.7s ease-in-out infinite; }
+  .c .ring { animation:ringBreath 1.7s ease-in-out infinite; }
+
+  /* 04 光带扫过 */
+  .d .shine { animation:sweep 2.8s linear infinite; }
+  .d .bar { animation:barBounceSlow 3.1s ease-in-out infinite; }
+
+  /* 05 环形加载（虚线环旋转） */
+  .e .ring { stroke-dasharray:16 12; animation:spin 1.7s linear infinite; stroke-linecap:round; }
+  .e .bar { animation:barGentle 1.7s ease-in-out infinite; }
+
+  /* 06 逐格充能 */
+  .f .bar { animation:charge 2.6s ease-in-out infinite; }
+  .f .bar:nth-of-type(1) { animation-delay:0s; }
+  .f .bar:nth-of-type(2) { animation-delay:.16s; }
+  .f .bar:nth-of-type(3) { animation-delay:.32s; }
+  .f .bar:nth-of-type(4) { animation-delay:.48s; }
+  .f .bar:nth-of-type(5) { animation-delay:.64s; }
+  .f .ring { animation:ringBreath 2.6s ease-in-out infinite; }
+
+  /* 07 波纹扩散 */
+  .g .ripple { fill:none; stroke:#f5f5f5; stroke-width:12; opacity:0; }
+  .g .r1 { animation:rip 2.6s ease-out infinite; }
+  .g .r2 { animation:rip 2.6s ease-out 1.3s infinite; }
+  .g .bar { animation:barGentle 2.6s ease-in-out infinite; }
+
+  /* 08 3D 翻转 */
+  .h { animation:spinY 4.4s cubic-bezier(.6,.05,.3,1) infinite; }
+
+  @keyframes barBounce { 0%,100% { transform:scaleY(.52); } 50% { transform:scaleY(1); } }
+  @keyframes barBounceSlow { 0%,100% { transform:scaleY(.72); } 50% { transform:scaleY(1); } }
+  @keyframes barGentle { 0%,100% { transform:scaleY(.84); } 50% { transform:scaleY(1); } }
+  @keyframes syncBreath { 0%,100% { transform:scaleY(.55); } 50% { transform:scaleY(1); } }
+  @keyframes ringBreath { 0%,100% { opacity:.82; } 50% { opacity:1; } }
+  @keyframes sweep {
+    0% { transform:translateX(-150px) skewX(-18deg); }
+    100% { transform:translateX(420px) skewX(-18deg); }
+  }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes charge {
+    0%, 15% { transform:scaleY(.55); }
+    30%, 85% { transform:scaleY(1); }
+    100% { transform:scaleY(.55); }
+  }
+  @keyframes rip {
+    0% { transform:scale(.70); opacity:.45; }
+    65% { opacity:.10; }
+    100% { transform:scale(1.18); opacity:0; }
+  }
+  @keyframes spinY {
+    0%, 18% { transform:rotateY(0deg); }
+    58%, 100% { transform:rotateY(360deg); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lg .bar, .lg .ring, .lg .shine, .lg .ripple, .lg.h { animation:none !important; }
+  }
+</style>
+</head>
+<body>
+<h1>音视频下载 · Logo 动画方案</h1>
+<div class="sub">方案 06「波形圆徽」的 8 种动法。看中哪个报编号（01–08）；也可以说“要 01 但慢一点”这类微调。</div>
+<div class="grid" id="grid"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/>
+    </linearGradient>
+    <linearGradient id="shineGrad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="clipRound"><rect width="240" height="240" rx="54"/></clipPath>
+  </defs>
+</svg>
+
+<script>
+const BARS = `
+  <rect class="bar" x="69" y="106" width="14" height="28" rx="7" fill="#f5f5f5"/>
+  <rect class="bar" x="92" y="90" width="14" height="60" rx="7" fill="#f5f5f5"/>
+  <rect class="bar" x="115" y="78" width="14" height="84" rx="7" fill="#ff7a17"/>
+  <rect class="bar" x="138" y="92" width="14" height="56" rx="7" fill="#f5f5f5"/>
+  <rect class="bar" x="161" y="106" width="14" height="28" rx="7" fill="#f5f5f5"/>`;
+
+const RING = `<circle class="ring" cx="120" cy="120" r="74" fill="none" stroke="#f5f5f5" stroke-width="12"/>`;
+
+function svgX(extraBefore, extraAfter, cls, wrap) {
+  const s = `<svg class="lg ${cls}" viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
+    <rect width="240" height="240" rx="54" fill="url(#bgGrad)"/>
+    ${extraBefore||''}
+    ${RING}
+    <g class="bars">${BARS}</g>
+    ${extraAfter||''}
+  </svg>`;
+  return wrap ? `<div class="${wrap}">${s}</div>` : s;
+}
+
+const ITEMS = [
+  ['01', '均衡器跳动', '5 根条错峰上下跳（像均衡器），圆环轻微呼吸。当前页面左上角用的就是它。', svgX('', '', 'a')],
+  ['02', '声波扩散', '中间先动，一浪一浪向两侧传开 —— 和名字“声波”最贴。', svgX('', '', 'b')],
+  ['03', '同步呼吸', '5 根条一起齐刷刷地伸缩，圆环跟着呼吸 —— 最安静的一种。', svgX('', '', 'c')],
+  ['04', '光带扫过', '一道斜向光带从左扫到右，条子偶尔动一下 —— 高级感。', svgX('', `<g clip-path="url(#clipRound)"><rect class="shine" x="-90" y="-60" width="60" height="360" fill="url(#shineGrad)"/></g>`, 'd')],
+  ['05', '环形加载', '圆环变成几段虚线旋转（像 loading），中间条轻轻搏动 —— 有“下载中”的联想。', svgX('', '', 'e')],
+  ['06', '逐格充能', '5 根条从左到右依次“立起来”，循环 —— 像进度条 / 能量条。', svgX('', '', 'f')],
+  ['07', '波纹扩散', '圆环向外扩散出两圈越来越淡的波纹，条子轻微起伏 —— 接收/发射信号感。', svgX('', '', 'g')],
+  ['08', '3D 翻转', '整个 logo 隔一会儿绕 Y 轴翻一圈 —— 更有动感，稍张扬。', svgX('', '', 'h', 'persp')],
+];
+
+const grid = document.getElementById('grid');
+for (const [num, title, desc, svg] of ITEMS) {
+  // 07 需要额外的两个 ripple 圆（放在 base ring 之前）
+  let inner = svg;
+  if (num === '07') {
+    inner = svg.replace('<circle class="ring"',
+      '<circle class="ripple r1" cx="120" cy="120" r="74"/><circle class="ripple r2" cx="120" cy="120" r="74"/><circle class="ring"');
+  }
+  const c = document.createElement('div');
+  c.className = 'card';
+  c.innerHTML = `<div class="stage">${inner}</div>
+    <div class="title"><span class="num">${num}</span>${title}</div>
+    <div class="desc">${desc}</div>`;
+  grid.appendChild(c);
+}
+</script>
+</body>
+</html>

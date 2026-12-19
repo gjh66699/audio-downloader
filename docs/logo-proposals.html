@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>音视频下载 · Logo 方案</title>
+<style>
+  :root { --sunset:#ff7a17; --ink:#f5f5f5; --mute:#8a8a8a; --bg:#0b0b0b; --card:#131313; --line:#232323; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif; padding:44px 36px 80px; }
+  h1 { font-size:26px; font-weight:600; margin:0 0 6px; letter-spacing:1px; }
+  .sub { color:var(--mute); font-size:14px; margin-bottom:34px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(250px, 1fr)); gap:20px; max-width:1320px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:22px 20px 18px;
+          display:flex; flex-direction:column; align-items:center; gap:12px; transition:border-color .15s; }
+  .card:hover { border-color:#3a3a3a; }
+  .icon { width:180px; height:180px; }
+  .icon svg { width:100%; height:100%; display:block; filter:drop-shadow(0 10px 24px rgba(0,0,0,.55)); }
+  .title { font-size:15px; font-weight:600; align-self:flex-start; display:flex; align-items:center; gap:8px; }
+  .num { display:inline-block; min-width:26px; text-align:center; font-size:12px; color:var(--sunset);
+         border:1px solid rgba(255,122,23,.4); border-radius:999px; padding:1px 7px; font-variant-numeric:tabular-nums; }
+  .desc { font-size:12.5px; color:var(--mute); line-height:1.55; align-self:flex-start; margin-top:-4px; }
+  .sizes { display:flex; align-items:flex-end; gap:14px; align-self:flex-start; margin-top:2px; opacity:.95; }
+  .sizes span { display:inline-block; }
+  .hint { margin-top:46px; color:var(--mute); font-size:13px; }
+  .hint b { color:var(--sunset); font-weight:600; }
+</style>
+</head>
+<body>
+<h1>音视频下载 · Logo 方案</h1>
+<div class="sub">10 个方向，黑底白形 + 橙色点缀（沿用页面配色 #ff7a17）。看中哪个，报编号。</div>
+<div class="grid" id="grid"></div>
+<div class="hint">每个卡片下面附 64px / 32px / 16px 小尺寸效果，方便看缩到任务栏还认不认得出。</div>
+
+<script>
+const S = {
+  sunset: '#ff7a17', ink: '#f5f5f5', dark: '#141414',
+
+  bg(i) { return `<defs><linearGradient id="bg${i}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2c2c2c"/><stop offset=".55" stop-color="#151515"/><stop offset="1" stop-color="#060606"/>
+    </linearGradient></defs><rect width="240" height="240" rx="54" fill="url(#bg${i})"/>`; },
+
+  /* 01 音符 × 播放徽章 */
+  1: `<defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/></linearGradient></defs>
+    <rect width="240" height="240" rx="54" fill="url(#bg1)"/>
+    <rect x="112" y="44" width="15" height="98" rx="7.5" fill="#f5f5f5"/>
+    <path d="M127 47 C 166 51 184 74 178 102 C 169 80 152 66 127 64 Z" fill="#f5f5f5"/>
+    <ellipse cx="103" cy="144" rx="26" ry="20" fill="#f5f5f5" transform="rotate(-18 103 144)"/>
+    <circle cx="185" cy="188" r="27" fill="#ff7a17"/>
+    <path d="M177 174 L177 202 L201 188 Z" fill="#141414"/>`,
+
+  /* 02 播放 × 声波 */
+  2: `<defs><linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/></linearGradient></defs>
+    <rect width="240" height="240" rx="54" fill="url(#bg2)"/>
+    <path d="M76 66 L76 174 L152 120 Z" fill="#f5f5f5" stroke="#f5f5f5" stroke-width="20" stroke-linejoin="round"/>
+    <path d="M180 98 A36 36 0 0 1 180 142" fill="none" stroke="#f5f5f5" stroke-width="10" stroke-linecap="round"/>
+    <path d="M198 82 A56 56 0 0 1 198 158" fill="none" stroke="#f5f5f5" stroke-width="10" stroke-linecap="round" opacity=".75"/>
+    <path d="M216 66 A78 78 0 0 1 216 174" fill="none" stroke="#ff7a17" stroke-width="10" stroke-linecap="round"/>`,
+
+  /* 03 下载箭头 × 均衡条 */
+  3: `<defs><linearGradient id="bg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/></linearGradient></defs>
+    <rect width="240" height="240" rx="54" fill="url(#bg3)"/>
+    <rect x="112" y="24" width="16" height="68" rx="8" fill="#f5f5f5"/>
+    <path d="M82 86 L120 126 L158 86" fill="none" stroke="#f5f5f5" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="72" y="170" width="18" height="38" rx="9" fill="#f5f5f5"/>
+    <rect x="111" y="150" width="18" height="58" rx="9" fill="#ff7a17"/>
+    <rect x="150" y="160" width="18" height="48" rx="9" fill="#f5f5f5"/>`,
+
+  /* 04 胶片 × 音符 */
+  4: `<defs><linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/></linearGradient></defs>
+    <rect width="240" height="240" rx="54" fill="url(#bg4)"/>
+    <rect x="32" y="58" width="176" height="124" rx="16" fill="#f5f5f5"/>
+    <rect x="52" y="68" width="15" height="12" rx="3" fill="#141414"/><rect x="90" y="68" width="15" height="12" rx="3" fill="#141414"/><rect x="135" y="68" width="15" height="12" rx="3" fill="#141414"/><rect x="173" y="68" width="15" height="12" rx="3" fill="#141414"/>
+    <rect x="52" y="160" width="15" height="12" rx="3" fill="#141414"/><rect x="90" y="160" width="15" height="12" rx="3" fill="#141414"/><rect x="135" y="160" width="15" height="12" rx="3" fill="#141414"/><rect x="173" y="160" width="15" height="12" rx="3" fill="#141414"/>
+    <rect x="116" y="88" width="10" height="58" rx="5" fill="#ff7a17"/>
+    <ellipse cx="106" cy="146" rx="18" ry="14" fill="#ff7a17" transform="rotate(-16 106 146)"/>`,
+
+  /* 05 双环：音 / 播 */
+  5: `<defs><linearGradient id="bg5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/></linearGradient></defs>
+    <rect width="240" height="240" rx="54" fill="url(#bg5)"/>
+    <circle cx="92" cy="120" r="46" fill="none" stroke="#f5f5f5" stroke-width="12"/>
+    <rect x="90" y="92" width="8" height="48" rx="4" fill="#f5f5f5"/>
+    <ellipse cx="82" cy="140" rx="14" ry="11" fill="#f5f5f5" transform="rotate(-16 82 140)"/>
+    <circle cx="152" cy="120" r="46" fill="#ff7a17"/>
+    <path d="M143 102 L143 138 L171 120 Z" fill="#141414"/>`,
+
+  /* 06 波形圆徽 */
+  6: `<defs><linearGradient id="bg6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/></linearGradient></defs>
+    <rect width="240" height="240" rx="54" fill="url(#bg6)"/>
+    <circle cx="120" cy="120" r="74" fill="none" stroke="#f5f5f5" stroke-width="12"/>
+    <rect x="69" y="106" width="14" height="28" rx="7" fill="#f5f5f5"/>
+    <rect x="92" y="90" width="14" height="60" rx="7" fill="#f5f5f5"/>
+    <rect x="115" y="78" width="14" height="84" rx="7" fill="#ff7a17"/>
+    <rect x="138" y="92" width="14" height="56" rx="7" fill="#f5f5f5"/>
+    <rect x="161" y="106" width="14" height="28" rx="7" fill="#f5f5f5"/>`,
+
+  /* 07 几何「音」 */
+  7: `<defs><linearGradient id="bg7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/></linearGradient></defs>
+    <rect width="240" height="240" rx="54" fill="url(#bg7)"/>
+    <circle cx="120" cy="40" r="10" fill="#ff7a17"/>
+    <rect x="72" y="58" width="96" height="14" rx="7" fill="#f5f5f5"/>
+    <path d="M94 82 L106 102" stroke="#f5f5f5" stroke-width="12" stroke-linecap="round"/>
+    <path d="M146 82 L134 102" stroke="#f5f5f5" stroke-width="12" stroke-linecap="round"/>
+    <rect x="64" y="108" width="112" height="14" rx="7" fill="#f5f5f5"/>
+    <rect x="76" y="136" width="88" height="62" rx="12" fill="none" stroke="#f5f5f5" stroke-width="12"/>
+    <rect x="82" y="161" width="76" height="12" rx="6" fill="#f5f5f5"/>`,
+
+  /* 08 反色播放 */
+  8: `<defs><linearGradient id="bg8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fbfbf8"/><stop offset="1" stop-color="#dcdad3"/></linearGradient></defs>
+    <rect width="240" height="240" rx="54" fill="url(#bg8)"/>
+    <path d="M88 66 L88 174 L176 120 Z" fill="#111" stroke="#111" stroke-width="22" stroke-linejoin="round"/>
+    <circle cx="186" cy="60" r="15" fill="#ff7a17"/>`,
+
+  /* 09 耳机 × 播放 */
+  9: `<defs><linearGradient id="bg9" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/></linearGradient></defs>
+    <rect width="240" height="240" rx="54" fill="url(#bg9)"/>
+    <path d="M54 142 A66 66 0 0 1 186 142" fill="none" stroke="#f5f5f5" stroke-width="16" stroke-linecap="round"/>
+    <rect x="38" y="128" width="30" height="66" rx="15" fill="#f5f5f5"/>
+    <rect x="172" y="128" width="30" height="66" rx="15" fill="#f5f5f5"/>
+    <path d="M108 102 L108 138 L138 120 Z" fill="#ff7a17" stroke="#ff7a17" stroke-width="8" stroke-linejoin="round"/>`,
+
+  /* 10 箭头 + 音符头 */
+  10: `<defs><linearGradient id="bg10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/></linearGradient></defs>
+    <rect width="240" height="240" rx="54" fill="url(#bg10)"/>
+    <rect x="112" y="24" width="16" height="78" rx="8" fill="#f5f5f5"/>
+    <path d="M82 98 L120 136 L158 98" fill="none" stroke="#f5f5f5" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="100" cy="176" r="28" fill="#ff7a17"/>`
+};
+
+const CARDS = [
+  [1, '音符 × 播放徽章', '沿用老音符的辨识度，右下角挂一个橙色播放徽章 —— 音频 + 视频都要有。最小改动、最稳。'],
+  [2, '播放 × 声波', '大号白色播放三角，右侧三道声波弧（外圈橙色）—— 直白：音视频都能下。'],
+  [3, '下载箭头 × 均衡条', '下箭头 + 三根均衡条 —— 下载 + 音频，动感强。'],
+  [4, '胶片 × 音符', '白色胶片格（上下齿孔），中间橙色音符 —— 视频的"胶片" + 音频。'],
+  [5, '双环：音 / 播', '左白圈（音符）+ 右橙圈（播放三角）交叠 —— 两个功能各自清楚。'],
+  [6, '波形圆徽', '白色圆环里五根均衡条，中间一根橙色 —— 干净、像 App Store 那种圆徽。'],
+  [7, '几何「音」字', '白色几何笔画拼出「音」，顶部一点橙色 —— 中文感强，一眼知道是音频相关。'],
+  [8, '反色播放', '白底 + 黑色播放三角 + 橙色圆点 —— 在深色桌面上一眼跳出来（和别的都不一样）。'],
+  [9, '耳机 × 播放', '白色耳机轮廓 + 橙色播放三角 —— 听 + 看。'],
+  [10, '箭头 + 音符头', '音符的符杆就是下载箭头，底下橙色音符头 —— 把"下"和"音"合在一个形里。'],
+];
+
+const grid = document.getElementById('grid');
+for (const [n, title, desc] of CARDS) {
+  const svg = `<svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">${S[n]}</svg>`;
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="icon">${svg}</div>
+    <div class="title"><span class="num">${String(n).padStart(2,'0')}</span>${title}</div>
+    <div class="desc">${desc}</div>
+    <div class="sizes"></div>`;
+  const box = card.querySelector('.sizes');
+  for (const sz of [64, 32, 16]) {
+    const span = document.createElement('span');
+    span.style.width = span.style.height = sz + 'px';
+    span.innerHTML = svg;
+    span.firstElementChild.setAttribute('width', sz);
+    span.firstElementChild.setAttribute('height', sz);
+    box.appendChild(span);
+  }
+  grid.appendChild(card);
+}
+</script>
+</body>
+</html>
