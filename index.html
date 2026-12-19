@@ -84,12 +84,12 @@
   }
   .mark svg { width: 19px; height: 19px; display: block; }
   /* logo 动画：5 根均衡条错峰上下跳，圆环轻微呼吸 */
-  .mark .bar { transform-box: fill-box; transform-origin: center; animation: barBounce 1.05s ease-in-out infinite; }
-  .mark .bar:nth-child(1) { animation-delay: -.28s; animation-duration: 1.15s; }
-  .mark .bar:nth-child(2) { animation-delay: -.55s; }
-  .mark .bar:nth-child(3) { animation-delay: -.06s; animation-duration: .95s; }
-  .mark .bar:nth-child(4) { animation-delay: -.78s; }
-  .mark .bar:nth-child(5) { animation-delay: -.40s; animation-duration: 1.2s; }
+  .mark .wb { transform-box: fill-box; transform-origin: center; animation: barBounce 1.05s ease-in-out infinite; }
+  .mark .wb:nth-child(1) { animation-delay: -.28s; animation-duration: 1.15s; }
+  .mark .wb:nth-child(2) { animation-delay: -.55s; }
+  .mark .wb:nth-child(3) { animation-delay: -.06s; animation-duration: .95s; }
+  .mark .wb:nth-child(4) { animation-delay: -.78s; }
+  .mark .wb:nth-child(5) { animation-delay: -.40s; animation-duration: 1.2s; }
   .mark .ring { animation: ringBreath 2.6s ease-in-out infinite; }
   @keyframes barBounce {
     0%, 100% { transform: scaleY(.52); }
@@ -99,8 +99,29 @@
     0%, 100% { opacity: .82; }
     50%      { opacity: 1; }
   }
+  /* 08 3D 翻转：鼠标悬停顶栏 logo / hero 大 logo 时翻一圈 */
+  .brand:hover .mark { animation: markFlip .9s cubic-bezier(.3,.05,.2,1) 1; }
+  .hero-logo:hover svg { animation: markFlip .9s cubic-bezier(.3,.05,.2,1) 1; }
+  @keyframes markFlip {
+    from { transform: perspective(400px) rotateY(0deg); }
+    to   { transform: perspective(400px) rotateY(360deg); }
+  }
+  /* 06 逐格充能：hero 大 logo，5 根条从左到右依次立起来 */
+  .hero-logo .wb { transform-box: fill-box; transform-origin: center; animation: heroCharge 2.6s ease-in-out infinite; }
+  .hero-logo .wb:nth-of-type(1) { animation-delay: 0s; }
+  .hero-logo .wb:nth-of-type(2) { animation-delay: .16s; }
+  .hero-logo .wb:nth-of-type(3) { animation-delay: .32s; }
+  .hero-logo .wb:nth-of-type(4) { animation-delay: .48s; }
+  .hero-logo .wb:nth-of-type(5) { animation-delay: .64s; }
+  .hero-logo .ring { animation: ringBreath 2.6s ease-in-out infinite; }
+  @keyframes heroCharge {
+    0%, 15% { transform: scaleY(.55); }
+    30%, 85% { transform: scaleY(1); }
+    100% { transform: scaleY(.55); }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .mark .bar, .mark .ring { animation: none; }
+    .mark .wb, .mark .ring, .hero-logo .wb, .hero-logo .ring,
+    .brand:hover .mark, .hero-logo:hover svg { animation: none; }
   }
   .brand-name {
     font-size: 14px;
@@ -159,7 +180,14 @@
   }
 
   /* ============ Hero ============ */
-  .hero { padding: 56px 0 40px; }
+  .hero { padding: 56px 0 40px; display: flex; align-items: center; gap: 28px; }
+  .hero-logo { width: 92px; height: 92px; flex-shrink: 0; filter: drop-shadow(0 10px 26px rgba(0,0,0,.55)); }
+  .hero-logo svg { width: 100%; height: 100%; display: block; }
+  .hero-copy { min-width: 0; }
+  @media (max-width: 640px) {
+    .hero { flex-direction: column; align-items: flex-start; gap: 18px; }
+    .hero-logo { width: 70px; height: 70px; }
+  }
   .eyebrow {
     font-family: "Geist Mono", ui-monospace, "SF Mono", Consolas, monospace;
     font-size: 12px;
@@ -1232,11 +1260,11 @@
         <svg viewBox="0 0 24 24">
           <circle class="ring" cx="12" cy="12" r="7.4" fill="none" stroke="#fff" stroke-width="1.2"/>
           <g>
-            <rect class="bar" x="6.9" y="10.6" width="1.4" height="2.8" rx=".7" fill="#fff"/>
-            <rect class="bar" x="9.2" y="9" width="1.4" height="6" rx=".7" fill="#fff"/>
-            <rect class="bar" x="11.5" y="7.8" width="1.4" height="8.4" rx=".7" fill="#ff7a17"/>
-            <rect class="bar" x="13.8" y="9.2" width="1.4" height="5.6" rx=".7" fill="#fff"/>
-            <rect class="bar" x="16.1" y="10.6" width="1.4" height="2.8" rx=".7" fill="#fff"/>
+            <rect class="wb" x="6.9" y="10.6" width="1.4" height="2.8" rx=".7" fill="#fff"/>
+            <rect class="wb" x="9.2" y="9" width="1.4" height="6" rx=".7" fill="#fff"/>
+            <rect class="wb" x="11.5" y="7.8" width="1.4" height="8.4" rx=".7" fill="#ff7a17"/>
+            <rect class="wb" x="13.8" y="9.2" width="1.4" height="5.6" rx=".7" fill="#fff"/>
+            <rect class="wb" x="16.1" y="10.6" width="1.4" height="2.8" rx=".7" fill="#fff"/>
           </g>
         </svg>
       </span>
@@ -1255,9 +1283,29 @@
 <div class="shell">
 
   <section class="hero">
-    <div class="eyebrow">AUDIO EXTRACTION</div>
-    <h1 data-i18n="hero.title">链接进，MP3 出。</h1>
-    <p class="lead" data-i18n="hero.lead">把 YouTube、B站、网易云、抖音的链接，存成本机的一份音频文件。</p>
+    <div class="hero-logo" aria-hidden="true">
+      <svg viewBox="0 0 240 240">
+        <defs>
+          <linearGradient id="hlBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#2c2c2c"/><stop offset="1" stop-color="#060606"/>
+          </linearGradient>
+        </defs>
+        <rect width="240" height="240" rx="54" fill="url(#hlBg)"/>
+        <circle class="ring" cx="120" cy="120" r="74" fill="none" stroke="#f5f5f5" stroke-width="12"/>
+        <g>
+          <rect class="wb" x="69" y="106" width="14" height="28" rx="7" fill="#f5f5f5"/>
+          <rect class="wb" x="92" y="90" width="14" height="60" rx="7" fill="#f5f5f5"/>
+          <rect class="wb" x="115" y="78" width="14" height="84" rx="7" fill="#ff7a17"/>
+          <rect class="wb" x="138" y="92" width="14" height="56" rx="7" fill="#f5f5f5"/>
+          <rect class="wb" x="161" y="106" width="14" height="28" rx="7" fill="#f5f5f5"/>
+        </g>
+      </svg>
+    </div>
+    <div class="hero-copy">
+      <div class="eyebrow">AUDIO EXTRACTION</div>
+      <h1 data-i18n="hero.title">链接进，MP3 出。</h1>
+      <p class="lead" data-i18n="hero.lead">把 YouTube、B站、网易云、抖音的链接，存成本机的一份音频文件。</p>
+    </div>
   </section>
 
   <div class="grid">
