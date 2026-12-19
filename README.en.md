@@ -1,4 +1,4 @@
-# Audio Downloader
+# Audio & Video Downloader
 
 English · [简体中文](README.md)
 

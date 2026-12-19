@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""音频下载器 MCP Server
+"""音视频下载 MCP Server
 
-把本地「音频下载器」的 HTTP API 完整包成 MCP 工具，覆盖 web 界面的全部能力。
+把本地「音视频下载」的 HTTP API 完整包成 MCP 工具，覆盖 web 界面的全部能力。
 
 工具分三类（agent 可据此决定是否需要用户确认）：
   - 只读（read_only）：查状态/列表/标签，随便调
@@ -41,7 +41,7 @@ DOWNLOAD_TIMEOUT = 900  # 单个下载任务最长等待
 
 server = MCPServer(
     name="audio-downloader",
-    title="音频下载器",
+    title="音视频下载",
     version="1.1.0",
     instructions=(
         "本地音频下载与分析工具（Windows）。可以从 B站/网易云/YouTube/抖音 下载音频，"
@@ -147,7 +147,7 @@ def _call(method: str, path: str, **kw) -> dict:
     """统一请求封装，失败时给出可读错误"""
     if not _ensure_service():
         return {"ok": False,
-                "error": "音频下载器服务没在运行，且找不到程序文件。请先手动启动一次。"}
+                "error": "音视频下载服务没在运行，且找不到程序文件。请先手动启动一次。"}
     try:
         # trust_env=False：忽略环境里的 http_proxy 等，127.0.0.1 必须直连
         r = requests.request(method, API + path, timeout=kw.pop("timeout", TIMEOUT),
